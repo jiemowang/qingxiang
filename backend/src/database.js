@@ -80,6 +80,32 @@ function createTables() {
   } catch (e) {
     // 字段已存在，忽略错误
   }
+  try {
+    db.run(`ALTER TABLE posts ADD COLUMN deleted_at DATETIME DEFAULT NULL`);
+  } catch (e) {
+    // 字段已存在，忽略错误
+  }
+  try {
+    db.run(`ALTER TABLE posts ADD COLUMN status TEXT DEFAULT 'published'`);
+  } catch (e) {
+    // 字段已存在，忽略错误
+  }
+
+  // users表添加禁言字段
+  try {
+    db.run(`ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0`);
+  } catch (e) {
+    // 字段已存在，忽略错误
+  }
+
+  // 创建敏感词表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS sensitive_words (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      word TEXT NOT NULL UNIQUE,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
 
   db.run(`
     CREATE TABLE IF NOT EXISTS comments (

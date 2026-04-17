@@ -26,6 +26,15 @@ router.post('/', (req, res) => {
     return res.status(401).json({ error: '请先登录' });
   }
 
+  // 检查用户是否被禁言
+  const user = db.get('SELECT role, is_banned FROM users WHERE id = ?', [userId]);
+  if (!user) {
+    return res.status(401).json({ error: '用户不存在' });
+  }
+  if (user.is_banned === 1) {
+    return res.status(403).json({ error: '您已被禁言，无法评论' });
+  }
+
   const { post_id, content, parent_id, is_anonymous } = req.body;
   if (!post_id || !content) {
     return res.status(400).json({ error: '帖子和内容不能为空' });

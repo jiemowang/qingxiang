@@ -19,7 +19,9 @@
       "Bash(npm create:*)",
       "Bash(netstat -ano)",
       "Bash(powershell -Command \"Stop-Process -Id 23140 -Force\")",
-      "Bash(node:*)"
+      "Bash(node:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ]
   }
 }

@@ -42,6 +42,30 @@ const routes = [
     name: 'MyPosts',
     component: () => import('../views/MyPosts.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/users',
+    name: 'UserManage',
+    component: () => import('../views/UserManage.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/alerts',
+    name: 'Alerts',
+    component: () => import('../views/Alerts.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/trash',
+    name: 'Trash',
+    component: () => import('../views/Trash.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/sensitive',
+    name: 'Sensitive',
+    component: () => import('../views/Sensitive.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
   }
 ];
 

@@ -42,7 +42,10 @@ export const postApi = {
   getByUser: (userId, params) => api.get(`/posts/user/${userId}`, { params }),
   create: (data) => api.post('/posts', data),
   update: (id, data) => api.put(`/posts/${id}`, data),
-  delete: (id) => api.delete(`/posts/${id}`)
+  delete: (id) => api.delete(`/posts/${id}`),
+  getTrash: () => api.get('/posts/trash'),
+  restore: (id) => api.put(`/posts/${id}/restore`),
+  permanentDelete: (id) => api.delete(`/posts/${id}/permanent`)
 };
 
 // ========== 评论相关 ==========
@@ -57,6 +60,29 @@ export const likeApi = {
   like: (targetType, targetId) => api.post('/likes', { target_type: targetType, target_id: targetId }),
   unlike: (targetType, targetId) => api.delete('/likes', { data: { target_type: targetType, target_id: targetId } }),
   check: (targetType, targetId) => api.get('/likes/check', { params: { target_type: targetType, target_id: targetId } })
+};
+
+// ========== 用户管理相关 ==========
+export const userApi = {
+  getAll: () => api.get('/users'),
+  getMe: () => api.get('/users/me'),
+  setBan: (userId, isBanned) => api.put(`/users/${userId}/ban`, { is_banned: isBanned })
+};
+
+// ========== 管理员相关 ==========
+export const adminApi = {
+  getHotPosts: () => api.get('/admin/hot'),
+  getAlerts: () => api.get('/admin/alerts')
+};
+
+// ========== 敏感词管理相关 ==========
+export const sensitiveApi = {
+  getAll: () => api.get('/sensitive'),
+  add: (word) => api.post('/sensitive', { word }),
+  delete: (id) => api.delete(`/sensitive/${id}`),
+  getPending: () => api.get('/sensitive/pending'),
+  approve: (postId) => api.put(`/sensitive/approve/${postId}`),
+  reject: (postId) => api.put(`/sensitive/reject/${postId}`)
 };
 
 export default api;

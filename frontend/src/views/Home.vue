@@ -7,6 +7,10 @@
         <router-link to="/" class="nav-link active">首页</router-link>
         <router-link to="/my-posts" class="nav-link">我的帖子</router-link>
         <router-link v-if="isAdmin" to="/categories" class="nav-link">版块管理</router-link>
+        <router-link v-if="isAdmin" to="/users" class="nav-link">用户管理</router-link>
+        <router-link v-if="isAdmin" to="/alerts" class="nav-link">热帖预警</router-link>
+        <router-link v-if="isAdmin" to="/trash" class="nav-link">回收站</router-link>
+        <router-link v-if="isAdmin" to="/sensitive" class="nav-link">敏感词</router-link>
       </div>
       <div class="user-info">
         <span>{{ user?.nickname }}</span>
