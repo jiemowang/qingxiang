@@ -1,0 +1,430 @@
+<template>
+  <div class="home-container">
+    <!-- 头部导航 -->
+    <header class="header">
+      <div class="logo">企业论坛</div>
+      <div class="nav">
+        <router-link to="/" class="nav-link active">首页</router-link>
+        <router-link to="/my-posts" class="nav-link">我的帖子</router-link>
+        <router-link v-if="isAdmin" to="/categories" class="nav-link">版块管理</router-link>
+      </div>
+      <div class="user-info">
+        <span>{{ user?.nickname }}</span>
+        <button @click="logout">退出</button>
+      </div>
+    </header>
+
+    <!-- 搜索框 -->
+    <div class="search-bar">
+      <input
+        v-model="searchKeyword"
+        placeholder="搜索帖子标题或内容..."
+        @keyup.enter="doSearch"
+      />
+      <button @click="doSearch">搜索</button>
+      <button v-if="searchKeyword" @click="clearSearch" class="clear-btn">清除</button>
+    </div>
+
+    <!-- 版块筛选 -->
+    <div class="filter-bar">
+      <div class="categories">
+        <span
+          :class="['cat-item', { active: currentCategory === null }]"
+          @click="currentCategory = null"
+        >全部</span>
+        <span
+          v-for="cat in categories"
+          :key="cat.id"
+          :class="['cat-item', { active: currentCategory === cat.id }]"
+          @click="currentCategory = cat.id"
+        >{{ cat.name }} ({{ cat.post_count }})</span>
+      </div>
+      <router-link to="/new-post" class="new-post-btn">发帖</router-link>
+    </div>
+
+    <!-- 帖子列表 -->
+    <div class="post-list">
+      <!-- 搜索结果提示 -->
+      <div v-if="isSearching && !loading && posts.length > 0" class="search-result-info">
+        搜索 "{{ searchKeyword }}" 找到 {{ total }} 个帖子
+      </div>
+
+      <div v-if="loading" class="loading">加载中...</div>
+
+      <div v-else-if="posts.length === 0" class="empty">
+        <span v-if="isSearching">未找到包含 "{{ searchKeyword }}" 的帖子</span>
+        <span v-else>暂无帖子，快来发第一帖吧！</span>
+      </div>
+
+      <div
+        v-else
+        v-for="post in posts"
+        :key="post.id"
+        class="post-item"
+        @click="goToPost(post.id)"
+      >
+        <div class="post-avatar">{{ post.author_name[0] }}</div>
+        <div class="post-content">
+          <div class="post-title">
+            <span v-if="post.is_top" class="top-tag">置顶</span>
+            <span v-if="post.is_featured" class="featured-tag">精华</span>
+            {{ post.title }}
+          </div>
+          <div class="post-meta">
+            <span>{{ post.category_name }}</span>
+            <span>{{ post.author_name }}</span>
+            <span>{{ formatDate(post.created_at) }}</span>
+          </div>
+          <div class="post-stats">
+            <span>浏览 {{ post.view_count }}</span>
+            <span>评论 {{ post.comment_count }}</span>
+            <span>点赞 {{ post.like_count }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分页 -->
+      <div v-if="total > limit" class="pagination">
+        <button :disabled="page === 1" @click="page--">上一页</button>
+        <span>第 {{ page }} 页</span>
+        <button :disabled="page * limit >= total" @click="page++">下一页</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, watch, computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { postApi, categoryApi } from '../api';
+import { userStore } from '../stores/user';
+
+const router = useRouter();
+const user = computed(() => userStore.state.user);
+const isAdmin = computed(() => userStore.isAdmin());
+
+const categories = ref([]);
+const posts = ref([]);
+const loading = ref(true);
+const currentCategory = ref(null);
+const page = ref(1);
+const limit = ref(10);
+const total = ref(0);
+const searchKeyword = ref('');
+const isSearching = ref(false);  // 标记是否正在搜索状态
+
+onMounted(async () => {
+  await loadCategories();
+  await loadPosts();
+});
+
+watch([currentCategory, page], () => {
+  loadPosts();
+});
+
+const loadCategories = async () => {
+  const res = await categoryApi.getAll();
+  categories.value = res.data;
+};
+
+const loadPosts = async () => {
+  loading.value = true;
+  const params = { page: page.value, limit: limit.value };
+  if (currentCategory.value) {
+    params.category_id = currentCategory.value;
+  }
+  if (searchKeyword.value && searchKeyword.value.trim()) {
+    params.keyword = searchKeyword.value.trim();
+  }
+  const res = await postApi.getList(params);
+  posts.value = res.data.posts;
+  total.value = res.data.total;
+  loading.value = false;
+};
+
+const doSearch = () => {
+  if (!searchKeyword.value.trim()) return;  // 空关键词不搜索
+  page.value = 1;
+  isSearching.value = true;
+  loadPosts();
+};
+
+const clearSearch = () => {
+  searchKeyword.value = '';
+  isSearching.value = false;
+  page.value = 1;
+  loadPosts();
+};
+
+const goToPost = (id) => {
+  router.push(`/post/${id}`);
+};
+
+const formatDate = (dateStr) => {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diff = now - date;
+  const minutes = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+
+  if (minutes < 1) return '刚刚';
+  if (minutes < 60) return `${minutes}分钟前`;
+  if (hours < 24) return `${hours}小时前`;
+  if (days < 7) return `${days}天前`;
+  return date.toLocaleDateString();
+};
+
+const logout = () => {
+  userStore.clearUser();
+  router.push('/login');
+};
+</script>
+
+<style scoped>
+.home-container {
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+
+.header {
+  background: white;
+  padding: 0 20px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.search-bar {
+  background: white;
+  padding: 15px 20px;
+  margin: 20px;
+  border-radius: 8px;
+  display: flex;
+  gap: 10px;
+}
+
+.search-bar input {
+  flex: 1;
+  padding: 10px 15px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  outline: none;
+  font-size: 14px;
+}
+
+.search-bar input:focus {
+  border-color: #667eea;
+}
+
+.search-bar button {
+  padding: 10px 20px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.search-bar .clear-btn {
+  background: #f0f0f0;
+  color: #666;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
+}
+
+.nav {
+  display: flex;
+  gap: 20px;
+}
+
+.nav-link {
+  color: #666;
+  text-decoration: none;
+}
+
+.nav-link.active {
+  color: #667eea;
+  font-weight: 500;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-info span {
+  color: #333;
+}
+
+.user-info button {
+  padding: 6px 12px;
+  background: #f0f0f0;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.filter-bar {
+  background: white;
+  padding: 15px 20px;
+  margin: 20px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.categories {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cat-item {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: #f0f0f0;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.cat-item.active {
+  background: #667eea;
+  color: white;
+}
+
+.cat-item:hover {
+  background: #667eea;
+  color: white;
+}
+
+.new-post-btn {
+  padding: 8px 16px;
+  background: #667eea;
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.post-list {
+  margin: 20px;
+}
+
+.search-result-info {
+  background: white;
+  padding: 10px 15px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  color: #667eea;
+  font-size: 14px;
+}
+
+.loading, .empty {
+  text-align: center;
+  padding: 40px;
+  color: #666;
+}
+
+.post-item {
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  display: flex;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.post-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.post-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #667eea;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.post-content {
+  margin-left: 15px;
+  flex: 1;
+}
+
+.post-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.top-tag {
+  background: #ff6b6b;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  margin-right: 6px;
+}
+
+.featured-tag {
+  background: #ffa500;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  margin-right: 6px;
+}
+
+.post-meta {
+  font-size: 13px;
+  color: #999;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.post-stats {
+  font-size: 12px;
+  color: #666;
+  display: flex;
+  gap: 12px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+}
+
+.pagination button {
+  padding: 8px 16px;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+</style>

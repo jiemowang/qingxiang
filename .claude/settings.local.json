@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import openpyxl; print\\(''openpyxl available''\\)\")",
+      "Bash(pip install:*)",
+      "Bash(python -c \"import docx; print\\(''python-docx available''\\)\")",
+      "Bash(python:*)",
+      "Bash(npm -v)",
+      "Bash(where pnpm:*)",
+      "Bash(where postgres:*)",
+      "Bash(where mysql:*)",
+      "WebSearch",
+      "WebFetch(domain:zhuanlan.zhihu.com)",
+      "Bash(curl -s -L \"https://zhuanlan.zhihu.com/p/1981659360842249886\")",
+      "Bash(cd:*)",
+      "Bash(npm install:*)",
+      "Bash(curl -s http://localhost:3001/api/health)",
+      "Bash(curl:*)",
+      "Bash(npm create:*)",
+      "Bash(netstat -ano)",
+      "Bash(powershell -Command \"Stop-Process -Id 23140 -Force\")",
+      "Bash(node:*)"
+    ]
+  }
+}

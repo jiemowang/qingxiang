@@ -1,0 +1,67 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { userStore } from '../stores/user';
+
+const routes = [
+  {
+    path: '/',
+    name: 'Home',
+    component: () => import('../views/Home.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('../views/Login.vue')
+  },
+  {
+    path: '/post/:id',
+    name: 'PostDetail',
+    component: () => import('../views/PostDetail.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/new-post',
+    name: 'NewPost',
+    component: () => import('../views/NewPost.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/categories',
+    name: 'Categories',
+    component: () => import('../views/Categories.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/edit-post/:id',
+    name: 'EditPost',
+    component: () => import('../views/EditPost.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/my-posts',
+    name: 'MyPosts',
+    component: () => import('../views/MyPosts.vue'),
+    meta: { requiresAuth: true }
+  }
+];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+});
+
+// 路由守卫
+router.beforeEach((to, from, next) => {
+  // 加载用户状态
+  userStore.loadUser();
+
+  if (to.meta.requiresAuth && !userStore.state.isLoggedIn) {
+    next('/login');
+  } else if (to.meta.requiresAdmin && !userStore.isAdmin()) {
+    next('/');
+  } else {
+    next();
+  }
+});
+
+export default router;

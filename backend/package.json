@@ -1,0 +1,16 @@
+{
+  "name": "lexiang-backend",
+  "version": "1.0.0",
+  "description": "腾讯乐享论坛Demo后端",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "sql.js": "^1.10.3",
+    "cors": "^2.8.5",
+    "body-parser": "^1.20.2"
+  }
+}
