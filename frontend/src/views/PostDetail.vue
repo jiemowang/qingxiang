@@ -41,6 +41,19 @@
         <span class="view-count">浏览 {{ post.view_count }}</span>
         <span v-if="shareSuccess" class="share-tip">链接已复制</span>
 
+        <!-- 分享弹窗 -->
+        <div v-if="showShareModal" class="share-modal">
+          <div class="share-modal-content">
+            <h3>分享帖子</h3>
+            <div class="share-link-box">
+              <input type="text" :value="shareLink" readonly @click="$event.target.select()" />
+              <button @click="copyLink">复制链接</button>
+            </div>
+            <p class="share-hint">复制链接后，可在微信、邮件等地方发送给同事</p>
+            <button class="close-btn" @click="showShareModal = false">关闭</button>
+          </div>
+        </div>
+
         <div class="admin-actions" v-if="canEdit">
           <router-link :to="`/edit-post/${post.id}`" class="edit-btn">编辑</router-link>
           <button v-if="isAdmin" @click="toggleFeatured" :class="['featured-action-btn', { active: post.is_featured }]">
@@ -134,6 +147,8 @@ const isAnonymousComment = ref(false);
 const isLiked = ref(false);
 const likedComments = ref(new Set());
 const shareSuccess = ref(false);
+const showShareModal = ref(false);
+const shareLink = ref('');
 
 const canEdit = computed(() => {
   return isAdmin.value || post.value?.author_id === user.value?.id;
@@ -182,18 +197,22 @@ const toggleLike = async () => {
   }
 };
 
-const sharePost = async () => {
-  const url = window.location.href;
+const sharePost = () => {
+  shareLink.value = window.location.href;
+  showShareModal.value = true;
+};
+
+const copyLink = async () => {
   try {
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(shareLink.value);
     shareSuccess.value = true;
     setTimeout(() => {
       shareSuccess.value = false;
     }, 2000);
   } catch (e) {
-    // 备用方案：创建临时输入框复制
+    // 备用方案
     const input = document.createElement('input');
-    input.value = url;
+    input.value = shareLink.value;
     document.body.appendChild(input);
     input.select();
     document.execCommand('copy');
@@ -436,6 +455,68 @@ const formatDate = (dateStr) => {
   font-size: 13px;
 }
 
+.share-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.share-modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  width: 400px;
+  text-align: center;
+}
+
+.share-modal-content h3 {
+  margin-bottom: 15px;
+}
+
+.share-link-box {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.share-link-box input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.share-link-box button {
+  padding: 8px 16px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.share-hint {
+  color: #999;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+.close-btn {
+  padding: 8px 20px;
+  background: #f0f0f0;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
 .admin-actions {
   margin-left: auto;
   display: flex;
@@ -610,13 +691,13 @@ const formatDate = (dateStr) => {
   color: white;
 }
 
-.mention {
+:deep(.mention) {
   color: #667eea;
   font-weight: 500;
   cursor: pointer;
 }
 
-.mention:hover {
+:deep(.mention:hover) {
   text-decoration: underline;
 }
 </style>
