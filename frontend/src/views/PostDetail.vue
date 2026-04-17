@@ -41,19 +41,6 @@
         <span class="view-count">浏览 {{ post.view_count }}</span>
         <span v-if="shareSuccess" class="share-tip">链接已复制</span>
 
-        <!-- 分享弹窗 -->
-        <div v-if="showShareModal" class="share-modal">
-          <div class="share-modal-content">
-            <h3>分享帖子</h3>
-            <div class="share-link-box">
-              <input type="text" :value="shareLink" readonly @click="$event.target.select()" />
-              <button @click="copyLink">复制链接</button>
-            </div>
-            <p class="share-hint">复制链接后，可在微信、邮件等地方发送给同事</p>
-            <button class="close-btn" @click="showShareModal = false">关闭</button>
-          </div>
-        </div>
-
         <div class="admin-actions" v-if="canEdit">
           <router-link :to="`/edit-post/${post.id}`" class="edit-btn">编辑</router-link>
           <button v-if="isAdmin" @click="toggleFeatured" :class="['featured-action-btn', { active: post.is_featured }]">
@@ -147,8 +134,6 @@ const isAnonymousComment = ref(false);
 const isLiked = ref(false);
 const likedComments = ref(new Set());
 const shareSuccess = ref(false);
-const showShareModal = ref(false);
-const shareLink = ref('');
 
 const canEdit = computed(() => {
   return isAdmin.value || post.value?.author_id === user.value?.id;
@@ -197,14 +182,10 @@ const toggleLike = async () => {
   }
 };
 
-const sharePost = () => {
-  shareLink.value = window.location.href;
-  showShareModal.value = true;
-};
-
-const copyLink = async () => {
+const sharePost = async () => {
+  const url = window.location.href;
   try {
-    await navigator.clipboard.writeText(shareLink.value);
+    await navigator.clipboard.writeText(url);
     shareSuccess.value = true;
     setTimeout(() => {
       shareSuccess.value = false;
@@ -212,7 +193,7 @@ const copyLink = async () => {
   } catch (e) {
     // 备用方案
     const input = document.createElement('input');
-    input.value = shareLink.value;
+    input.value = url;
     document.body.appendChild(input);
     input.select();
     document.execCommand('copy');
@@ -315,13 +296,14 @@ const deletePost = async () => {
 };
 
 const formatContent = (content) => {
-  // 简单的Markdown转HTML + @提及高亮
+  // 简单的Markdown转HTML + @提及高亮 + URL转链接
   return content
     .replace(/\n/g, '<br>')
     .replace(/## (.*)/g, '<h3>$1</h3>')
     .replace(/### (.*)/g, '<h4>$1</h4>')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
+    .replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>')
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" class="link">$1</a>');
 };
 
 const formatDate = (dateStr) => {
@@ -453,68 +435,6 @@ const formatDate = (dateStr) => {
 .share-tip {
   color: #52c41a;
   font-size: 13px;
-}
-
-.share-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.share-modal-content {
-  background: white;
-  padding: 20px;
-  border-radius: 8px;
-  width: 400px;
-  text-align: center;
-}
-
-.share-modal-content h3 {
-  margin-bottom: 15px;
-}
-
-.share-link-box {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.share-link-box input {
-  flex: 1;
-  padding: 8px 10px;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.share-link-box button {
-  padding: 8px 16px;
-  background: #667eea;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.share-hint {
-  color: #999;
-  font-size: 13px;
-  margin-bottom: 15px;
-}
-
-.close-btn {
-  padding: 8px 20px;
-  background: #f0f0f0;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
 }
 
 .admin-actions {
@@ -699,5 +619,14 @@ const formatDate = (dateStr) => {
 
 :deep(.mention:hover) {
   text-decoration: underline;
+}
+
+:deep(.link) {
+  color: #667eea;
+  text-decoration: underline;
+}
+
+:deep(.link:hover) {
+  color: #5a67d8;
 }
 </style>
