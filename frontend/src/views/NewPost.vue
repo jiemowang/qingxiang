@@ -39,6 +39,13 @@
         </div>
       </div>
 
+      <div class="form-group checkbox-group">
+        <label class="checkbox-label">
+          <input type="checkbox" v-model="isAnonymous" />
+          <span>匿名发布（不显示真实昵称）</span>
+        </label>
+      </div>
+
       <div class="form-actions">
         <button @click="submitPost" :disabled="!canSubmit" class="submit-btn">
           发表帖子
@@ -60,6 +67,7 @@ const categories = ref([]);
 const categoryId = ref('');
 const title = ref('');
 const content = ref('');
+const isAnonymous = ref(false);
 
 const canSubmit = computed(() => {
   return categoryId.value && title.value.trim() && content.value.trim();
@@ -78,7 +86,8 @@ const submitPost = async () => {
     const res = await postApi.create({
       title: title.value,
       content: content.value,
-      category_id: categoryId.value
+      category_id: categoryId.value,
+      is_anonymous: isAnonymous.value
     });
     router.push(`/post/${res.data.id}`);
   } catch (e) {
@@ -161,6 +170,28 @@ const cancel = () => {
   font-size: 12px;
   color: #999;
   margin-top: 6px;
+}
+
+.checkbox-group {
+  margin-top: 10px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.checkbox-label span {
+  color: #666;
+  font-size: 14px;
 }
 
 .form-actions {

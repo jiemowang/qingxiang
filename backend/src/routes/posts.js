@@ -7,8 +7,12 @@ router.get('/', (req, res) => {
   const { category_id, page = 1, limit = 10, keyword } = req.query;
   const offset = (page - 1) * limit;
 
+  // 匿名帖子显示"匿名用户"，非匿名显示真实昵称
   let sql = `
-    SELECT p.*, u.nickname as author_name, u.avatar as author_avatar, c.name as category_name,
+    SELECT p.*,
+           CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.nickname END as author_name,
+           CASE WHEN p.is_anonymous = 1 THEN '/anonymous-avatar.png' ELSE u.avatar END as author_avatar,
+           c.name as category_name,
            (SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count,
            (SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id) as like_count
     FROM posts p
@@ -71,8 +75,12 @@ router.get('/:id', (req, res) => {
   // 更新浏览数
   db.run('UPDATE posts SET view_count = view_count + 1 WHERE id = ?', [req.params.id]);
 
+  // 匿名帖子显示"匿名用户"
   const post = db.get(`
-    SELECT p.*, u.nickname as author_name, u.avatar as author_avatar, c.name as category_name,
+    SELECT p.*,
+           CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.nickname END as author_name,
+           CASE WHEN p.is_anonymous = 1 THEN '/anonymous-avatar.png' ELSE u.avatar END as author_avatar,
+           c.name as category_name,
            (SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id) as like_count
     FROM posts p
     JOIN users u ON p.author_id = u.id
@@ -94,7 +102,7 @@ router.post('/', (req, res) => {
     return res.status(401).json({ error: '请先登录' });
   }
 
-  const { title, content, category_id } = req.body;
+  const { title, content, category_id, is_anonymous } = req.body;
   if (!title || !content || !category_id) {
     return res.status(400).json({ error: '标题、内容和版块不能为空' });
   }
@@ -103,10 +111,10 @@ router.post('/', (req, res) => {
   const maxResult = db.get('SELECT MAX(id) as maxId FROM posts');
   const prevMaxId = maxResult?.maxId || 0;
 
-  // 执行插入
+  // 执行插入，支持匿名字段
   db.run(
-    'INSERT INTO posts (title, content, category_id, author_id) VALUES (?, ?, ?, ?)',
-    [title, content, parseInt(category_id), parseInt(userId)]
+    'INSERT INTO posts (title, content, category_id, author_id, is_anonymous) VALUES (?, ?, ?, ?, ?)',
+    [title, content, parseInt(category_id), parseInt(userId), is_anonymous ? 1 : 0]
   );
 
   // 查询新插入的帖子（ID大于之前的最大ID）

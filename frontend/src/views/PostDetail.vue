@@ -61,6 +61,12 @@
           placeholder="发表评论..."
           rows="3"
         ></textarea>
+        <div class="comment-options">
+          <label class="checkbox-label">
+            <input type="checkbox" v-model="isAnonymousComment" />
+            <span>匿名评论</span>
+          </label>
+        </div>
         <button @click="submitComment" :disabled="!newComment.trim()">
           发送
         </button>
@@ -120,6 +126,7 @@ const isAdmin = computed(() => userStore.isAdmin());
 const post = ref(null);
 const comments = ref([]);
 const newComment = ref('');
+const isAnonymousComment = ref(false);
 const isLiked = ref(false);
 const likedComments = ref(new Set());
 
@@ -195,9 +202,11 @@ const submitComment = async () => {
   try {
     await commentApi.create({
       post_id: parseInt(route.params.id),
-      content: newComment.value
+      content: newComment.value,
+      is_anonymous: isAnonymousComment.value
     });
     newComment.value = '';
+    isAnonymousComment.value = false;
     await loadComments();
   } catch (e) {
     console.error(e);
@@ -457,6 +466,30 @@ const formatDate = (dateStr) => {
 
 .comment-form textarea:focus {
   border-color: #667eea;
+}
+
+.comment-options {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.checkbox-label span {
+  color: #666;
+  font-size: 13px;
 }
 
 .comment-form button {

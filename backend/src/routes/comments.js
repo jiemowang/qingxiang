@@ -4,8 +4,11 @@ const { db } = require('../database');
 
 // 获取帖子的评论列表
 router.get('/post/:postId', (req, res) => {
+  // 匿名评论显示"匿名用户"
   const comments = db.all(`
-    SELECT c.*, u.nickname as author_name, u.avatar as author_avatar,
+    SELECT c.*,
+           CASE WHEN c.is_anonymous = 1 THEN '匿名用户' ELSE u.nickname END as author_name,
+           CASE WHEN c.is_anonymous = 1 THEN '/anonymous-avatar.png' ELSE u.avatar END as author_avatar,
            (SELECT COUNT(*) FROM likes WHERE target_type = 'comment' AND target_id = c.id) as like_count
     FROM comments c
     JOIN users u ON c.author_id = u.id
@@ -23,17 +26,22 @@ router.post('/', (req, res) => {
     return res.status(401).json({ error: '请先登录' });
   }
 
-  const { post_id, content, parent_id } = req.body;
+  const { post_id, content, parent_id, is_anonymous } = req.body;
   if (!post_id || !content) {
     return res.status(400).json({ error: '帖子和内容不能为空' });
   }
 
-  const result = db.run(
-    'INSERT INTO comments (post_id, content, author_id, parent_id) VALUES (?, ?, ?, ?)',
-    [post_id, content, userId, parent_id || null]
+  // 先获取当前最大ID
+  const maxResult = db.get('SELECT MAX(id) as maxId FROM comments');
+  const prevMaxId = maxResult?.maxId || 0;
+
+  db.run(
+    'INSERT INTO comments (post_id, content, author_id, parent_id, is_anonymous) VALUES (?, ?, ?, ?, ?)',
+    [parseInt(post_id), content, parseInt(userId), parent_id || null, is_anonymous ? 1 : 0]
   );
 
-  const newComment = db.get('SELECT * FROM comments WHERE id = ?', [result.lastInsertRowid]);
+  // 查询新插入的评论
+  const newComment = db.get('SELECT * FROM comments WHERE id > ? ORDER BY id DESC LIMIT 1', [prevMaxId]);
   res.json(newComment);
 });
 

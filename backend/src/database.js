@@ -75,6 +75,11 @@ function createTables() {
   } catch (e) {
     // 字段已存在，忽略错误
   }
+  try {
+    db.run(`ALTER TABLE posts ADD COLUMN is_anonymous INTEGER DEFAULT 0`);
+  } catch (e) {
+    // 字段已存在，忽略错误
+  }
 
   db.run(`
     CREATE TABLE IF NOT EXISTS comments (
@@ -83,12 +88,20 @@ function createTables() {
       content TEXT NOT NULL,
       author_id INTEGER NOT NULL,
       parent_id INTEGER DEFAULT NULL,
+      is_anonymous INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (post_id) REFERENCES posts(id),
       FOREIGN KEY (author_id) REFERENCES users(id),
       FOREIGN KEY (parent_id) REFERENCES comments(id)
     )
   `);
+
+  // comments表添加匿名字段
+  try {
+    db.run(`ALTER TABLE comments ADD COLUMN is_anonymous INTEGER DEFAULT 0`);
+  } catch (e) {
+    // 字段已存在，忽略错误
+  }
 
   db.run(`
     CREATE TABLE IF NOT EXISTS likes (
