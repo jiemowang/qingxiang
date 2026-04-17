@@ -35,7 +35,11 @@
         >
           {{ isLiked ? '取消点赞' : '点赞' }} ({{ post.like_count }})
         </button>
+        <button class="action-btn share-btn" @click="sharePost">
+          分享
+        </button>
         <span class="view-count">浏览 {{ post.view_count }}</span>
+        <span v-if="shareSuccess" class="share-tip">链接已复制</span>
 
         <div class="admin-actions" v-if="canEdit">
           <router-link :to="`/edit-post/${post.id}`" class="edit-btn">编辑</router-link>
@@ -129,6 +133,7 @@ const newComment = ref('');
 const isAnonymousComment = ref(false);
 const isLiked = ref(false);
 const likedComments = ref(new Set());
+const shareSuccess = ref(false);
 
 const canEdit = computed(() => {
   return isAdmin.value || post.value?.author_id === user.value?.id;
@@ -174,6 +179,29 @@ const toggleLike = async () => {
     isLiked.value = !isLiked.value;
   } catch (e) {
     console.error(e);
+  }
+};
+
+const sharePost = async () => {
+  const url = window.location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    shareSuccess.value = true;
+    setTimeout(() => {
+      shareSuccess.value = false;
+    }, 2000);
+  } catch (e) {
+    // 备用方案：创建临时输入框复制
+    const input = document.createElement('input');
+    input.value = url;
+    document.body.appendChild(input);
+    input.select();
+    document.execCommand('copy');
+    document.body.removeChild(input);
+    shareSuccess.value = true;
+    setTimeout(() => {
+      shareSuccess.value = false;
+    }, 2000);
   }
 };
 
@@ -268,12 +296,13 @@ const deletePost = async () => {
 };
 
 const formatContent = (content) => {
-  // 简单的Markdown转HTML
+  // 简单的Markdown转HTML + @提及高亮
   return content
     .replace(/\n/g, '<br>')
     .replace(/## (.*)/g, '<h3>$1</h3>')
     .replace(/### (.*)/g, '<h4>$1</h4>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
 };
 
 const formatDate = (dateStr) => {
@@ -400,6 +429,11 @@ const formatDate = (dateStr) => {
 
 .view-count {
   color: #666;
+}
+
+.share-tip {
+  color: #52c41a;
+  font-size: 13px;
 }
 
 .admin-actions {
@@ -574,5 +608,15 @@ const formatDate = (dateStr) => {
 .like-btn.liked {
   background: #ff6b6b;
   color: white;
+}
+
+.mention {
+  color: #667eea;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mention:hover {
+  text-decoration: underline;
 }
 </style>
