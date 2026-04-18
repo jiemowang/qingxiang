@@ -21,7 +21,8 @@
       "Bash(powershell -Command \"Stop-Process -Id 23140 -Force\")",
       "Bash(node:*)",
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(taskkill:*)"
     ]
   }
 }

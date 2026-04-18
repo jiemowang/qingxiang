@@ -78,6 +78,28 @@ router.get('/', (req, res) => {
   res.json({ posts, total: totalResult?.total || 0, page: parseInt(page), limit: parseInt(limit), keyword: keyword || '' });
 });
 
+// 获取回收站帖子（管理员）- 必须在/:id之前
+router.get('/trash', (req, res) => {
+  const userId = req.headers['x-user-id'];
+  const user = db.get('SELECT role FROM users WHERE id = ?', [userId]);
+
+  if (!user || user.role !== 'admin') {
+    return res.status(403).json({ error: '无权限' });
+  }
+
+  const posts = db.all(`
+    SELECT p.*, c.name as category_name,
+           CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.nickname END as author_name
+    FROM posts p
+    JOIN categories c ON p.category_id = c.id
+    JOIN users u ON p.author_id = u.id
+    WHERE p.deleted_at IS NOT NULL
+    ORDER BY p.deleted_at DESC
+  `);
+
+  res.json(posts);
+});
+
 // 获取单个帖子详情
 router.get('/:id', (req, res) => {
   // 匿名帖子显示"匿名用户"，排除已删除帖子
@@ -199,28 +221,6 @@ router.delete('/:id', (req, res) => {
   db.run('UPDATE posts SET deleted_at = datetime(\'now\', \'localtime\') WHERE id = ?', [req.params.id]);
 
   res.json({ success: true });
-});
-
-// 获取回收站帖子（管理员）
-router.get('/trash', (req, res) => {
-  const userId = req.headers['x-user-id'];
-  const user = db.get('SELECT role FROM users WHERE id = ?', [userId]);
-
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ error: '无权限' });
-  }
-
-  const posts = db.all(`
-    SELECT p.*, c.name as category_name,
-           CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.nickname END as author_name
-    FROM posts p
-    JOIN categories c ON p.category_id = c.id
-    JOIN users u ON p.author_id = u.id
-    WHERE p.deleted_at IS NOT NULL
-    ORDER BY p.deleted_at DESC
-  `);
-
-  res.json(posts);
 });
 
 // 恢复帖子（管理员）
