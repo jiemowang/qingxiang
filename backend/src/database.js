@@ -140,6 +140,39 @@ function createTables() {
       UNIQUE(user_id, target_type, target_id)
     )
   `);
+
+  // 创建通知表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      content TEXT NOT NULL,
+      post_id INTEGER NOT NULL,
+      comment_id INTEGER,
+      trigger_user_id INTEGER,
+      trigger_comment_content TEXT,
+      is_read INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (post_id) REFERENCES posts(id),
+      FOREIGN KEY (comment_id) REFERENCES comments(id),
+      FOREIGN KEY (trigger_user_id) REFERENCES users(id)
+    )
+  `);
+
+  // 创建收藏表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS favorites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      post_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (post_id) REFERENCES posts(id),
+      UNIQUE(user_id, post_id)
+    )
+  `);
 }
 
 function insertDefaultData() {

@@ -35,6 +35,12 @@
         >
           {{ isLiked ? '取消点赞' : '点赞' }} ({{ post.like_count }})
         </button>
+        <button
+          :class="['action-btn', { favorited: isFavorited }]"
+          @click="toggleFavorite"
+        >
+          {{ isFavorited ? '取消收藏' : '收藏' }}
+        </button>
         <button class="action-btn share-btn" @click="sharePost">
           分享
         </button>
@@ -60,9 +66,13 @@
 
       <!-- 发表评论 -->
       <div class="comment-form">
+        <div v-if="replyingTo" class="reply-tip">
+          正在回复 <strong>{{ replyingTo.author_name }}</strong>
+          <button @click="cancelReply" class="cancel-reply-btn">取消</button>
+        </div>
         <textarea
           v-model="newComment"
-          placeholder="发表评论..."
+          placeholder="发表评论...使用 @用户名 可以提及其他用户"
           rows="3"
         ></textarea>
         <div class="comment-options">
@@ -78,12 +88,13 @@
 
       <!-- 评论列表 -->
       <div class="comment-list">
-        <div v-if="comments.length === 0" class="no-comment">
+        <div v-if="rootComments.length === 0" class="no-comment">
           暂无评论，快来发表第一条吧！
         </div>
 
+        <!-- 顶级评论 -->
         <div
-          v-for="comment in comments"
+          v-for="comment in rootComments"
           :key="comment.id"
           class="comment-item"
         >
@@ -93,7 +104,7 @@
               <span class="comment-author">{{ comment.author_name }}</span>
               <span class="comment-time">{{ formatDate(comment.created_at) }}</span>
             </div>
-            <div class="comment-text">{{ comment.content }}</div>
+            <div class="comment-text" v-html="formatCommentContent(comment.content)"></div>
             <div class="comment-actions">
               <button
                 :class="['like-btn', { liked: commentLiked(comment.id) }]"
@@ -102,12 +113,60 @@
                 点赞 {{ comment.like_count }}
               </button>
               <button
+                class="reply-btn"
+                @click="startReply(comment)"
+              >
+                回复
+              </button>
+              <button
                 v-if="canDeleteComment(comment)"
                 @click="deleteComment(comment.id)"
                 class="delete-btn"
               >
                 删除
               </button>
+            </div>
+
+            <!-- 楼中楼回复 -->
+            <div v-if="comment.replies && comment.replies.length > 0" class="reply-list">
+              <div
+                v-for="reply in comment.replies"
+                :key="reply.id"
+                class="reply-item"
+              >
+                <div class="reply-avatar">{{ reply.author_name[0] }}</div>
+                <div class="reply-content">
+                  <div class="reply-header">
+                    <span class="reply-author">{{ reply.author_name }}</span>
+                    <span v-if="reply.parent_author_name" class="reply-to">
+                      回复 <span class="reply-target">{{ reply.parent_author_name }}</span>
+                    </span>
+                    <span class="reply-time">{{ formatDate(reply.created_at) }}</span>
+                  </div>
+                  <div class="reply-text" v-html="formatCommentContent(reply.content)"></div>
+                  <div class="reply-actions">
+                    <button
+                      :class="['like-btn', { liked: commentLiked(reply.id) }]"
+                      @click="toggleCommentLike(reply.id)"
+                    >
+                      点赞 {{ reply.like_count }}
+                    </button>
+                    <button
+                      class="reply-btn"
+                      @click="startReply(reply)"
+                    >
+                      回复
+                    </button>
+                    <button
+                      v-if="canDeleteComment(reply)"
+                      @click="deleteComment(reply.id)"
+                      class="delete-btn"
+                    >
+                      删除
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -119,7 +178,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { postApi, commentApi, likeApi } from '../api';
+import { postApi, commentApi, likeApi, favoriteApi } from '../api';
 import { userStore } from '../stores/user';
 
 const router = useRouter();
@@ -129,11 +188,14 @@ const isAdmin = computed(() => userStore.isAdmin());
 
 const post = ref(null);
 const comments = ref([]);
+const rootComments = ref([]);
 const newComment = ref('');
 const isAnonymousComment = ref(false);
 const isLiked = ref(false);
 const likedComments = ref(new Set());
 const shareSuccess = ref(false);
+const replyingTo = ref(null);
+const isFavorited = ref(false);
 
 const canEdit = computed(() => {
   return isAdmin.value || post.value?.author_id === user.value?.id;
@@ -143,6 +205,7 @@ onMounted(async () => {
   await loadPost();
   await loadComments();
   await checkLiked();
+  await checkFavorited();
 });
 
 const loadPost = async () => {
@@ -153,6 +216,33 @@ const loadPost = async () => {
 const loadComments = async () => {
   const res = await commentApi.getByPost(route.params.id);
   comments.value = res.data;
+  // 构建楼中楼结构
+  buildCommentTree();
+};
+
+// 构建评论树形结构
+const buildCommentTree = () => {
+  const commentMap = {};
+  const roots = [];
+
+  // 先建立id映射
+  comments.value.forEach(c => {
+    commentMap[c.id] = { ...c, replies: [] };
+  });
+
+  // 构建树形结构
+  comments.value.forEach(c => {
+    const node = commentMap[c.id];
+    if (c.parent_id && commentMap[c.parent_id]) {
+      // 是回复，添加到父评论的replies数组
+      commentMap[c.parent_id].replies.push(node);
+    } else {
+      // 是顶级评论
+      roots.push(node);
+    }
+  });
+
+  rootComments.value = roots;
 };
 
 const checkLiked = async () => {
@@ -164,6 +254,25 @@ const checkLiked = async () => {
     if (check.data.liked) {
       likedComments.value.add(comment.id);
     }
+  }
+};
+
+const checkFavorited = async () => {
+  const res = await favoriteApi.check(route.params.id);
+  isFavorited.value = res.data.favorited;
+};
+
+const toggleFavorite = async () => {
+  try {
+    if (isFavorited.value) {
+      await favoriteApi.remove(route.params.id);
+      isFavorited.value = false;
+    } else {
+      await favoriteApi.add(route.params.id);
+      isFavorited.value = true;
+    }
+  } catch (e) {
+    console.error(e);
   }
 };
 
@@ -231,14 +340,35 @@ const submitComment = async () => {
     await commentApi.create({
       post_id: parseInt(route.params.id),
       content: newComment.value,
+      parent_id: replyingTo.value?.id || null,
       is_anonymous: isAnonymousComment.value
     });
     newComment.value = '';
     isAnonymousComment.value = false;
+    replyingTo.value = null;
     await loadComments();
   } catch (e) {
     console.error(e);
   }
+};
+
+const startReply = (comment) => {
+  // 如果评论是匿名的，使用"匿名用户"作为回复目标
+  const targetName = comment.is_anonymous ? '匿名用户' : comment.author_name;
+  replyingTo.value = comment;
+  // 自动填充 @用户名
+  newComment.value = `@${targetName} `;
+};
+
+const cancelReply = () => {
+  replyingTo.value = null;
+  newComment.value = '';
+};
+
+const formatCommentContent = (content) => {
+  // 格式化评论内容，高亮@提及
+  return content
+    .replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
 };
 
 const deleteComment = async (commentId) => {
@@ -428,6 +558,11 @@ const formatDate = (dateStr) => {
   color: white;
 }
 
+.action-btn.favorited {
+  background: #ffa500;
+  color: white;
+}
+
 .view-count {
   color: #666;
 }
@@ -488,6 +623,27 @@ const formatDate = (dateStr) => {
   display: flex;
   gap: 10px;
   margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.reply-tip {
+  width: 100%;
+  background: #f5f5f5;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cancel-reply-btn {
+  background: none;
+  border: none;
+  color: #667eea;
+  cursor: pointer;
+  font-size: 13px;
 }
 
 .comment-form textarea {
@@ -609,6 +765,99 @@ const formatDate = (dateStr) => {
 .like-btn.liked {
   background: #ff6b6b;
   color: white;
+}
+
+.reply-btn {
+  padding: 4px 10px;
+  background: #f0f0f0;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.reply-btn:hover {
+  background: #667eea;
+  color: white;
+}
+
+/* 楼中楼回复样式 */
+.reply-list {
+  margin-top: 15px;
+  padding-left: 10px;
+  border-left: 2px solid #eee;
+}
+
+.reply-item {
+  display: flex;
+  padding: 10px 0;
+  background: #fafafa;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.reply-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #a0aec0;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.reply-content {
+  margin-left: 8px;
+  flex: 1;
+}
+
+.reply-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.reply-author {
+  font-weight: 500;
+  color: #333;
+}
+
+.reply-to {
+  color: #999;
+}
+
+.reply-target {
+  color: #667eea;
+}
+
+.reply-time {
+  color: #999;
+  font-size: 11px;
+}
+
+.reply-text {
+  color: #333;
+  line-height: 1.5;
+  font-size: 13px;
+}
+
+.reply-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.reply-actions .like-btn,
+.reply-actions .reply-btn,
+.reply-actions .delete-btn {
+  padding: 3px 8px;
+  font-size: 11px;
 }
 
 :deep(.mention) {

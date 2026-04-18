@@ -6,6 +6,7 @@
       <div class="nav">
         <router-link to="/" class="nav-link active">首页</router-link>
         <router-link to="/my-posts" class="nav-link">我的帖子</router-link>
+        <router-link to="/favorites" class="nav-link">我的收藏</router-link>
         <router-link v-if="isAdmin" to="/categories" class="nav-link">版块管理</router-link>
         <router-link v-if="isAdmin" to="/users" class="nav-link">用户管理</router-link>
         <router-link v-if="isAdmin" to="/alerts" class="nav-link">热帖预警</router-link>
@@ -13,7 +14,13 @@
         <router-link v-if="isAdmin" to="/sensitive" class="nav-link">敏感词</router-link>
       </div>
       <div class="user-info">
-        <span>{{ user?.nickname }}</span>
+        <router-link to="/notifications" class="notification-bell">
+          <span class="bell-icon">🔔</span>
+          <span v-if="unreadCount > 0" class="unread-badge">
+            {{ unreadCount > 99 ? '99+' : unreadCount }}
+          </span>
+        </router-link>
+        <router-link to="/profile" class="user-link">{{ user?.nickname }}</router-link>
         <button @click="logout">退出</button>
       </div>
     </header>
@@ -100,7 +107,7 @@
 <script setup>
 import { ref, onMounted, watch, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { postApi, categoryApi } from '../api';
+import { postApi, categoryApi, notificationApi } from '../api';
 import { userStore } from '../stores/user';
 
 const router = useRouter();
@@ -116,10 +123,12 @@ const limit = ref(10);
 const total = ref(0);
 const searchKeyword = ref('');
 const isSearching = ref(false);  // 标记是否正在搜索状态
+const unreadCount = ref(0);
 
 onMounted(async () => {
   await loadCategories();
   await loadPosts();
+  await loadUnreadCount();
 });
 
 watch([currentCategory, page], () => {
@@ -158,6 +167,15 @@ const clearSearch = () => {
   isSearching.value = false;
   page.value = 1;
   loadPosts();
+};
+
+const loadUnreadCount = async () => {
+  try {
+    const res = await notificationApi.getUnreadCount();
+    unreadCount.value = res.data.count;
+  } catch (e) {
+    console.error('Load unread count error:', e);
+  }
 };
 
 const goToPost = (id) => {
@@ -262,6 +280,39 @@ const logout = () => {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.notification-bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.bell-icon {
+  font-size: 20px;
+}
+
+.unread-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #ff6b6b;
+  color: white;
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.user-link {
+  color: #333;
+  text-decoration: none;
+}
+
+.user-link:hover {
+  color: #667eea;
 }
 
 .user-info span {

@@ -51,6 +51,7 @@ export const postApi = {
 // ========== 评论相关 ==========
 export const commentApi = {
   getByPost: (postId) => api.get(`/comments/post/${postId}`),
+  getByUser: (userId) => api.get(`/comments/user/${userId}`),
   create: (data) => api.post('/comments', data),
   delete: (id) => api.delete(`/comments/${id}`)
 };
@@ -83,6 +84,22 @@ export const sensitiveApi = {
   getPending: () => api.get('/sensitive/pending'),
   approve: (postId) => api.put(`/sensitive/approve/${postId}`),
   reject: (postId) => api.put(`/sensitive/reject/${postId}`)
+};
+
+// ========== 通知相关 ==========
+export const notificationApi = {
+  getList: (params) => api.get('/notifications', { params }),
+  getUnreadCount: () => api.get('/notifications/unread-count'),
+  markAsRead: (id) => api.put(`/notifications/${id}/read`),
+  markAllAsRead: () => api.put('/notifications/read-all')
+};
+
+// ========== 收藏相关 ==========
+export const favoriteApi = {
+  getList: () => api.get('/favorites'),
+  check: (postId) => api.get(`/favorites/check/${postId}`),
+  add: (postId) => api.post('/favorites', { post_id: postId }),
+  remove: (postId) => api.delete(`/favorites/${postId}`)
 };
 
 export default api;
