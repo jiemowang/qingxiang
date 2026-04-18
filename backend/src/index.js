@@ -11,7 +11,7 @@ const commentRoutes = require('./routes/comments');
 const likeRoutes = require('./routes/likes');
 const userRoutes = require('./routes/users');
 const adminRoutes = require('./routes/admin');
-const { router: sensitiveRoutes, checkSensitiveWords } = require('./routes/sensitive');
+const sensitiveRoutes = require('./routes/sensitive');
 
 const app = express();
 const PORT = 3001;
@@ -36,9 +36,6 @@ app.use('/api/likes', likeRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/sensitive', sensitiveRoutes);
-
-// 导出敏感词检查函数供其他模块使用
-module.exports = { checkSensitiveWords };
 
 // 健康检查
 app.get('/api/health', (req, res) => {

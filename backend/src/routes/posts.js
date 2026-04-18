@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { db, saveDatabase } = require('../database');
-const { checkSensitiveWords } = require('./sensitive');
+const { db, saveDatabase, checkSensitiveWords } = require('../database');
 
 // 获取帖子列表
 router.get('/', (req, res) => {

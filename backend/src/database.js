@@ -250,6 +250,24 @@ function all(sql, params = []) {
   }
 }
 
+// 检查内容是否包含敏感词
+function checkSensitiveWords(content) {
+  try {
+    const words = all('SELECT word FROM sensitive_words');
+    const foundWords = [];
+
+    for (const w of words) {
+      if (content.toLowerCase().includes(w.word.toLowerCase())) {
+        foundWords.push(w.word);
+      }
+    }
+
+    return foundWords;
+  } catch (e) {
+    return [];
+  }
+}
+
 module.exports = {
   initDatabase,
   db: {
@@ -261,5 +279,6 @@ module.exports = {
       saveDatabase();
     }
   },
-  saveDatabase
+  saveDatabase,
+  checkSensitiveWords
 };

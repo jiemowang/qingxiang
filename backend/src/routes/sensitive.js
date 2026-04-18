@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { db } = require('../database');
+const { db, checkSensitiveWords } = require('../database');
 
 // 获取敏感词列表（管理员）
 router.get('/', (req, res) => {
@@ -54,20 +54,6 @@ router.delete('/:id', (req, res) => {
   res.json({ success: true });
 });
 
-// 检查内容是否包含敏感词
-function checkSensitiveWords(content) {
-  const words = db.all('SELECT word FROM sensitive_words');
-  const foundWords = [];
-
-  for (const w of words) {
-    if (content.toLowerCase().includes(w.word.toLowerCase())) {
-      foundWords.push(w.word);
-    }
-  }
-
-  return foundWords;
-}
-
 // 获取待审核帖子列表（管理员）
 router.get('/pending', (req, res) => {
   const userId = req.headers['x-user-id'];
@@ -120,4 +106,4 @@ router.put('/reject/:postId', (req, res) => {
   res.json(post);
 });
 
-module.exports = { router, checkSensitiveWords };
+module.exports = router;
