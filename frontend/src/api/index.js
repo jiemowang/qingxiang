@@ -102,4 +102,74 @@ export const favoriteApi = {
   remove: (postId) => api.delete(`/favorites/${postId}`)
 };
 
+// ========== 舆情监控相关 ==========
+export const sentimentApi = {
+  getKeywords: () => api.get('/sentiment/keywords'),
+  createKeyword: (data) => api.post('/sentiment/keywords', data),
+  updateKeyword: (id, data) => api.put(`/sentiment/keywords/${id}`, data),
+  deleteKeyword: (id) => api.delete(`/sentiment/keywords/${id}`),
+  getPosts: (params) => api.get('/sentiment/posts', { params }),
+  getPostDetail: (id) => api.get(`/sentiment/posts/${id}`),
+  processPost: (id, data) => api.put(`/sentiment/posts/${id}/process`, data),
+  getStats: () => api.get('/sentiment/stats')
+};
+
+// ========== 举报相关 ==========
+export const reportApi = {
+  submit: (data) => api.post('/reports', data),
+  getList: (params) => api.get('/reports', { params }),
+  getDetail: (id) => api.get(`/reports/${id}`),
+  process: (id, data) => api.put(`/reports/${id}/process`, data),
+  getMyReports: () => api.get('/reports/my'),
+  getStats: () => api.get('/reports/stats')
+};
+
+// ========== 文件上传相关 ==========
+export const attachmentApi = {
+  uploadImage: (file, relatedType, relatedId) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('related_type', relatedType);
+    if (relatedId) formData.append('related_id', relatedId);
+    return api.post('/attachments/images', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  uploadFile: (file, relatedType, relatedId) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('related_type', relatedType);
+    if (relatedId) formData.append('related_id', relatedId);
+    return api.post('/attachments/files', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  getList: (relatedType, relatedId) => api.get('/attachments', { params: { related_type: relatedType, related_id: relatedId } }),
+  delete: (id) => api.delete(`/attachments/${id}`),
+  getStats: () => api.get('/attachments/stats')
+};
+
+// ========== 积分相关 ==========
+export const pointsApi = {
+  getMe: () => api.get('/points/me'),
+  getTransactions: (params) => api.get('/points/transactions', { params }),
+  getRanking: (params) => api.get('/points/ranking', { params }),
+  getLevels: () => api.get('/points/levels'),
+  getRules: () => api.get('/points/rules'),
+  updateRule: (actionType, data) => api.put(`/points/rules/${actionType}`, data),
+  adjust: (data) => api.post('/points/adjust', data),
+  getToday: () => api.get('/points/today')
+};
+
+// ========== 统计相关 ==========
+export const statsApi = {
+  getOverview: () => api.get('/stats/overview'),
+  getPostTrend: (params) => api.get('/stats/posts/trend', { params }),
+  getUserTrend: (params) => api.get('/stats/users/trend', { params }),
+  getPopularPosts: (params) => api.get('/stats/posts/popular', { params }),
+  getActiveUsers: (params) => api.get('/stats/users/active', { params }),
+  getCategories: () => api.get('/stats/categories'),
+  export: () => api.get('/stats/export')
+};
+
 export default api;

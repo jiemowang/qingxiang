@@ -84,6 +84,30 @@ const routes = [
     name: 'UserProfile',
     component: () => import('../views/UserProfile.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/sentiment',
+    name: 'Sentiment',
+    component: () => import('../views/Sentiment.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/reports',
+    name: 'Reports',
+    component: () => import('../views/Reports.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/points',
+    name: 'Points',
+    component: () => import('../views/Points.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/stats',
+    name: 'Stats',
+    component: () => import('../views/Stats.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
   }
 ];
 

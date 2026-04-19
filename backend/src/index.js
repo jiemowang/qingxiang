@@ -14,6 +14,11 @@ const adminRoutes = require('./routes/admin');
 const sensitiveRoutes = require('./routes/sensitive');
 const notificationRoutes = require('./routes/notifications');
 const favoriteRoutes = require('./routes/favorites');
+const sentimentRoutes = require('./routes/sentiment');
+const reportsRoutes = require('./routes/reports');
+const attachmentsRoutes = require('./routes/attachments');
+const pointsRoutes = require('./routes/points');
+const statsRoutes = require('./routes/stats');
 
 const app = express();
 const PORT = 3001;
@@ -29,6 +34,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// 静态文件服务（上传文件）
+app.use('/uploads', express.static(require('path').join(__dirname, '../uploads')));
+
 // 路由
 app.use('/api/auth', authRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -40,6 +48,11 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/sensitive', sensitiveRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/favorites', favoriteRoutes);
+app.use('/api/sentiment', sentimentRoutes);
+app.use('/api/reports', reportsRoutes);
+app.use('/api/attachments', attachmentsRoutes);
+app.use('/api/points', pointsRoutes);
+app.use('/api/stats', statsRoutes);
 
 // 健康检查
 app.get('/api/health', (req, res) => {

@@ -90,13 +90,29 @@ function createTables() {
   } catch (e) {
     // 字段已存在，忽略错误
   }
+  // 图片支持字段
+  try {
+    db.run(`ALTER TABLE posts ADD COLUMN has_images INTEGER DEFAULT 0`);
+  } catch (e) {}
+  try {
+    db.run(`ALTER TABLE posts ADD COLUMN image_count INTEGER DEFAULT 0`);
+  } catch (e) {}
+  try {
+    db.run(`ALTER TABLE posts ADD COLUMN content_type TEXT DEFAULT 'text'`);
+  } catch (e) {}
 
-  // users表添加禁言字段
+  // users表添加禁言字段和积分字段
   try {
     db.run(`ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0`);
   } catch (e) {
     // 字段已存在，忽略错误
   }
+  try {
+    db.run(`ALTER TABLE users ADD COLUMN points INTEGER DEFAULT 0`);
+  } catch (e) {}
+  try {
+    db.run(`ALTER TABLE users ADD COLUMN level INTEGER DEFAULT 1`);
+  } catch (e) {}
 
   // 创建敏感词表
   db.run(`
@@ -122,12 +138,21 @@ function createTables() {
     )
   `);
 
-  // comments表添加匿名字段
+  // comments表添加匿名字段和图片字段
   try {
     db.run(`ALTER TABLE comments ADD COLUMN is_anonymous INTEGER DEFAULT 0`);
   } catch (e) {
     // 字段已存在，忽略错误
   }
+  try {
+    db.run(`ALTER TABLE comments ADD COLUMN has_images INTEGER DEFAULT 0`);
+  } catch (e) {}
+  try {
+    db.run(`ALTER TABLE comments ADD COLUMN image_count INTEGER DEFAULT 0`);
+  } catch (e) {}
+  try {
+    db.run(`ALTER TABLE comments ADD COLUMN content_type TEXT DEFAULT 'text'`);
+  } catch (e) {}
 
   db.run(`
     CREATE TABLE IF NOT EXISTS likes (
@@ -171,6 +196,136 @@ function createTables() {
       FOREIGN KEY (user_id) REFERENCES users(id),
       FOREIGN KEY (post_id) REFERENCES posts(id),
       UNIQUE(user_id, post_id)
+    )
+  `);
+
+  // ====== 新增表: 舆情监控 ======
+  db.run(`
+    CREATE TABLE IF NOT EXISTS sentiment_keywords (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      keyword TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'other',
+      severity TEXT NOT NULL DEFAULT 'medium',
+      pattern TEXT,
+      is_enabled INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      deleted_at DATETIME DEFAULT NULL
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS sentiment_posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL,
+      keyword_ids TEXT,
+      matched_keywords TEXT,
+      severity TEXT NOT NULL DEFAULT 'medium',
+      heat_score INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'pending',
+      reviewed_by INTEGER,
+      reviewed_at DATETIME,
+      review_notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (reviewed_by) REFERENCES users(id)
+    )
+  `);
+
+  // ====== 新增表: 帖子举报 ======
+  db.run(`
+    CREATE TABLE IF NOT EXISTS reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reporter_id INTEGER NOT NULL,
+      target_type TEXT NOT NULL,
+      target_id INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      notes TEXT,
+      status TEXT DEFAULT 'pending',
+      handler_id INTEGER,
+      handled_at DATETIME,
+      handle_result TEXT,
+      handle_notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (reporter_id) REFERENCES users(id),
+      FOREIGN KEY (handler_id) REFERENCES users(id),
+      UNIQUE(reporter_id, target_type, target_id)
+    )
+  `);
+
+  // ====== 新增表: 文件附件 ======
+  db.run(`
+    CREATE TABLE IF NOT EXISTS attachments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      filename TEXT NOT NULL,
+      stored_name TEXT NOT NULL,
+      filepath TEXT NOT NULL,
+      filetype TEXT NOT NULL,
+      mimetype TEXT NOT NULL,
+      filesize INTEGER NOT NULL,
+      uploader_id INTEGER NOT NULL,
+      related_type TEXT NOT NULL,
+      related_id INTEGER NOT NULL,
+      download_count INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (uploader_id) REFERENCES users(id),
+      FOREIGN KEY (related_id) REFERENCES posts(id) ON DELETE CASCADE
+    )
+  `);
+
+  // ====== 新增表: 积分系统 ======
+  db.run(`
+    CREATE TABLE IF NOT EXISTS points_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL UNIQUE,
+      total_points INTEGER DEFAULT 0,
+      level INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS points_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      action_type TEXT NOT NULL,
+      points INTEGER NOT NULL,
+      balance_after INTEGER NOT NULL,
+      related_type TEXT,
+      related_id INTEGER,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS user_levels (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      level INTEGER NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      min_points INTEGER NOT NULL,
+      icon TEXT,
+      description TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS points_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      action_type TEXT NOT NULL UNIQUE,
+      points INTEGER NOT NULL,
+      daily_limit INTEGER,
+      description TEXT,
+      is_enabled INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
 }
@@ -220,6 +375,50 @@ function insertDefaultData() {
   ];
   comments.forEach(c => {
     runWithParams('INSERT INTO comments (post_id, content, author_id) VALUES (?, ?, ?)', c);
+  });
+
+  // ====== 新增默认数据 ======
+
+  // 默认舆情关键词
+  const sentimentKeywords = [
+    ['离职', 'hr', 'high', '离职|quit|辞职'],
+    ['裁员', 'hr', 'critical', '裁员|裁员计划|裁员名单'],
+    ['投诉', 'complaint', 'medium', '投诉|举报|维权'],
+    ['罢工', 'labor', 'critical', '罢工|停工|抗议']
+  ];
+  sentimentKeywords.forEach(k => {
+    runWithParams('INSERT INTO sentiment_keywords (keyword, category, severity, pattern) VALUES (?, ?, ?, ?)', k);
+  });
+
+  // 默认用户等级配置
+  const userLevels = [
+    [1, '新手', 0, 'level-1.png', '刚加入社区的新用户'],
+    [2, '见习', 50, 'level-2.png', '开始参与社区互动'],
+    [3, '熟练', 200, 'level-3.png', '活跃的社区成员'],
+    [4, '精通', 500, 'level-4.png', '资深社区贡献者'],
+    [5, '专家', 1000, 'level-5.png', '社区核心用户'],
+    [6, '大师', 2000, 'level-6.png', '社区领袖'],
+    [7, '钻石', 5000, 'level-7.png', '顶级社区达人']
+  ];
+  userLevels.forEach(l => {
+    runWithParams('INSERT INTO user_levels (level, name, min_points, icon, description) VALUES (?, ?, ?, ?, ?)', l);
+  });
+
+  // 默认积分规则
+  const pointsRules = [
+    ['create_post', 5, 20, '发布帖子获得积分', 1],
+    ['create_comment', 2, 30, '发表评论获得积分', 1],
+    ['receive_like', 1, 50, '帖子或评论被点赞', 1],
+    ['marked_essence', 20, null, '帖子被标记为精华', 1]
+  ];
+  pointsRules.forEach(r => {
+    runWithParams('INSERT INTO points_rules (action_type, points, daily_limit, description, is_enabled) VALUES (?, ?, ?, ?, ?)', r);
+  });
+
+  // 为所有用户创建积分账户
+  const userIds = all('SELECT id FROM users');
+  userIds.forEach(u => {
+    runWithParams('INSERT INTO points_accounts (user_id, total_points, level) VALUES (?, 0, 1)', [u.id]);
   });
 
   console.log('✅ 默认数据已初始化');

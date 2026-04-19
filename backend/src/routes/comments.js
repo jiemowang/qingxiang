@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { db } = require('../database');
+const { db, saveDatabase } = require('../database');
+const { awardPoints, revertPoints } = require('../utils/points');
 
 // 创建通知的辅助函数
 function createNotification(userId, type, content, postId, commentId, triggerUserId, triggerCommentContent) {
@@ -98,6 +99,10 @@ router.post('/', (req, res) => {
   // 查询新插入的评论
   const newComment = db.get('SELECT * FROM comments WHERE id > ? ORDER BY id DESC LIMIT 1', [prevMaxId]);
 
+  // 积分奖励
+  awardPoints(parseInt(userId), 'create_comment', 'comment', newComment?.id);
+  saveDatabase();
+
   // 创建通知（非匿名评论）
   if (!is_anonymous) {
     const authorId = parseInt(userId);
@@ -157,8 +162,14 @@ router.delete('/:id', (req, res) => {
     return res.status(403).json({ error: '无权限删除' });
   }
 
+  // 扣回积分（仅作者删除时扣回）
+  if (comment.author_id === parseInt(userId)) {
+    revertPoints(parseInt(userId), 'create_comment', parseInt(req.params.id));
+  }
+
   db.run('DELETE FROM likes WHERE target_type = \'comment\' AND target_id = ?', [req.params.id]);
   db.run('DELETE FROM comments WHERE id = ?', [req.params.id]);
+  saveDatabase();
 
   res.json({ success: true });
 });

@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { db } = require('../database');
+const { db, saveDatabase } = require('../database');
+const { awardPoints } = require('../utils/points');
+const { createLikeNotification } = require('../utils/notification-helper');
 
 // 点赞
 router.post('/', (req, res) => {
@@ -32,6 +34,22 @@ router.post('/', (req, res) => {
     'INSERT INTO likes (user_id, target_type, target_id) VALUES (?, ?, ?)',
     [userId, target_type, target_id]
   );
+  saveDatabase();
+
+  // 给被点赞者奖励积分
+  let authorId;
+  if (target_type === 'post') {
+    const post = db.get('SELECT author_id FROM posts WHERE id = ? AND deleted_at IS NULL', [target_id]);
+    authorId = post?.author_id;
+  } else {
+    const comment = db.get('SELECT author_id FROM comments WHERE id = ?', [target_id]);
+    authorId = comment?.author_id;
+  }
+
+  if (authorId && authorId !== parseInt(userId)) {
+    awardPoints(authorId, 'receive_like', target_type, target_id);
+    createLikeNotification(target_type, target_id, parseInt(userId));
+  }
 
   res.json({ success: true, liked: true });
 });

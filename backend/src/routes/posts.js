@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { db, saveDatabase, checkSensitiveWords } = require('../database');
+const { detectSentiment, createSentimentPost, awardPoints, revertPoints } = require('../utils/points');
 
 // 获取帖子列表
 router.get('/', (req, res) => {
@@ -164,6 +165,17 @@ router.post('/', (req, res) => {
   const newPost = db.get('SELECT * FROM posts WHERE id > ? ORDER BY id DESC LIMIT 1', [prevMaxId]);
 
   if (newPost) {
+    // 舆情检测
+    const sentimentMatches = detectSentiment(title + ' ' + content);
+    if (sentimentMatches.length > 0) {
+      createSentimentPost(newPost.id, sentimentMatches);
+    }
+
+    // 积分奖励（仅已发布的帖子）
+    if (status === 'published') {
+      awardPoints(parseInt(userId), 'create_post', 'post', newPost.id);
+    }
+
     // 如果包含敏感词，返回提示
     if (foundWords.length > 0) {
       res.json({
@@ -184,7 +196,7 @@ router.post('/', (req, res) => {
 router.put('/:id', (req, res) => {
   const userId = req.headers['x-user-id'];
   const user = db.get('SELECT role FROM users WHERE id = ?', [userId]);
-  const post = db.get('SELECT author_id FROM posts WHERE id = ?', [req.params.id]);
+  const post = db.get('SELECT author_id, is_featured FROM posts WHERE id = ?', [req.params.id]);
 
   if (!post) {
     return res.status(404).json({ error: '帖子不存在' });
@@ -195,9 +207,16 @@ router.put('/:id', (req, res) => {
   }
 
   const { title, content, category_id, is_top, is_featured } = req.body;
+
+  // 如果帖子从非精华变为精华，奖励积分
+  if (is_featured === 1 && post.is_featured !== 1) {
+    awardPoints(post.author_id, 'marked_essence', 'post', parseInt(req.params.id));
+  }
+
   db.run(`
     UPDATE posts SET title = ?, content = ?, category_id = ?, is_top = ?, is_featured = ?, updated_at = datetime('now', 'localtime') WHERE id = ?
   `, [title, content, category_id, is_top || 0, is_featured || 0, req.params.id]);
+  saveDatabase();
 
   const updated = db.get('SELECT * FROM posts WHERE id = ?', [req.params.id]);
   res.json(updated);
@@ -215,6 +234,11 @@ router.delete('/:id', (req, res) => {
 
   if (!user || (user.role !== 'admin' && post.author_id !== parseInt(userId))) {
     return res.status(403).json({ error: '无权限删除' });
+  }
+
+  // 扣回积分（仅作者删除时扣回）
+  if (post.author_id === parseInt(userId)) {
+    revertPoints(parseInt(userId), 'create_post', parseInt(req.params.id));
   }
 
   // 软删除：设置 deleted_at
