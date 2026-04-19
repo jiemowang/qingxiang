@@ -333,92 +333,106 @@ function createTables() {
 function insertDefaultData() {
   // 检查是否已有用户
   const result = db.exec('SELECT COUNT(*) as count FROM users');
-  if (result[0]?.values[0]?.[0] > 0) return;
+  const hasExistingUsers = result[0]?.values[0]?.[0] > 0;
 
-  // 默认用户
-  const users = [
-    ['admin', '管理员', 'admin'],
-    ['zhangsan', '张三', 'user'],
-    ['lisi', '李四', 'user'],
-    ['wangwu', '王五', 'user']
-  ];
-  users.forEach(u => {
-    runWithParams('INSERT INTO users (username, nickname, role) VALUES (?, ?, ?)', u);
-  });
+  if (!hasExistingUsers) {
+    // 默认用户
+    const users = [
+      ['admin', '管理员', 'admin'],
+      ['zhangsan', '张三', 'user'],
+      ['lisi', '李四', 'user'],
+      ['wangwu', '王五', 'user']
+    ];
+    users.forEach(u => {
+      runWithParams('INSERT INTO users (username, nickname, role) VALUES (?, ?, ?)', u);
+    });
 
-  // 默认版块
-  const categories = [
-    ['公告通知', '公司公告发布', 0],
-    ['工作交流', '工作相关的话题讨论', 1],
-    ['生活分享', '日常生活分享', 2],
-    ['技术讨论', '技术问题交流', 3]
-  ];
-  categories.forEach(c => {
-    runWithParams('INSERT INTO categories (name, description, sort_order) VALUES (?, ?, ?)', c);
-  });
+    // 默认版块
+    const categories = [
+      ['公告通知', '公司公告发布', 0],
+      ['工作交流', '工作相关的话题讨论', 1],
+      ['生活分享', '日常生活分享', 2],
+      ['技术讨论', '技术问题交流', 3]
+    ];
+    categories.forEach(c => {
+      runWithParams('INSERT INTO categories (name, description, sort_order) VALUES (?, ?, ?)', c);
+    });
 
-  // 默认帖子
-  const posts = [
-    ['欢迎来到论坛！', '这是我们的第一个帖子，欢迎大家积极交流互动！', 1, 1],
-    ['新手入职指南', '新入职的同事可以在这里了解公司基本情况和工作流程。', 1, 1],
-    ['技术分享：Vue 3 学习笔记', '最近在学习 Vue 3，整理了一些笔记分享给大家。\n\n## 核心特性\n1. Composition API\n2. 更好的 TypeScript 支持\n3. 性能提升', 4, 2]
-  ];
-  posts.forEach(p => {
-    runWithParams('INSERT INTO posts (title, content, category_id, author_id) VALUES (?, ?, ?, ?)', p);
-  });
+    // 默认帖子
+    const posts = [
+      ['欢迎来到论坛！', '这是我们的第一个帖子，欢迎大家积极交流互动！', 1, 1],
+      ['新手入职指南', '新入职的同事可以在这里了解公司基本情况和工作流程。', 1, 1],
+      ['技术分享：Vue 3 学习笔记', '最近在学习 Vue 3，整理了一些笔记分享给大家。\n\n## 核心特性\n1. Composition API\n2. 更好的 TypeScript 支持\n3. 性能提升', 4, 2]
+    ];
+    posts.forEach(p => {
+      runWithParams('INSERT INTO posts (title, content, category_id, author_id) VALUES (?, ?, ?, ?)', p);
+    });
 
-  // 默认评论
-  const comments = [
-    [1, '感谢管理员，论坛终于开通了！', 2],
-    [1, '期待在这里和大家交流', 3],
-    [3, '写得很好，学习了！', 4]
-  ];
-  comments.forEach(c => {
-    runWithParams('INSERT INTO comments (post_id, content, author_id) VALUES (?, ?, ?)', c);
-  });
+    // 默认评论
+    const comments = [
+      [1, '感谢管理员，论坛终于开通了！', 2],
+      [1, '期待在这里和大家交流', 3],
+      [3, '写得很好，学习了！', 4]
+    ];
+    comments.forEach(c => {
+      runWithParams('INSERT INTO comments (post_id, content, author_id) VALUES (?, ?, ?)', c);
+    });
+  }
 
-  // ====== 新增默认数据 ======
+  // ====== 新增默认数据（无论是否有用户都插入） ======
 
-  // 默认舆情关键词
-  const sentimentKeywords = [
-    ['离职', 'hr', 'high', '离职|quit|辞职'],
-    ['裁员', 'hr', 'critical', '裁员|裁员计划|裁员名单'],
-    ['投诉', 'complaint', 'medium', '投诉|举报|维权'],
-    ['罢工', 'labor', 'critical', '罢工|停工|抗议']
-  ];
-  sentimentKeywords.forEach(k => {
-    runWithParams('INSERT INTO sentiment_keywords (keyword, category, severity, pattern) VALUES (?, ?, ?, ?)', k);
-  });
+  // 默认舆情关键词（检查是否已有）
+  const kwCount = db.exec('SELECT COUNT(*) as count FROM sentiment_keywords');
+  if (kwCount[0]?.values[0]?.[0] === 0) {
+    const sentimentKeywords = [
+      ['离职', 'hr', 'high', '离职|quit|辞职'],
+      ['裁员', 'hr', 'critical', '裁员|裁员计划|裁员名单'],
+      ['投诉', 'complaint', 'medium', '投诉|举报|维权'],
+      ['罢工', 'labor', 'critical', '罢工|停工|抗议']
+    ];
+    sentimentKeywords.forEach(k => {
+      runWithParams('INSERT INTO sentiment_keywords (keyword, category, severity, pattern) VALUES (?, ?, ?, ?)', k);
+    });
+  }
 
-  // 默认用户等级配置
-  const userLevels = [
-    [1, '新手', 0, 'level-1.png', '刚加入社区的新用户'],
-    [2, '见习', 50, 'level-2.png', '开始参与社区互动'],
-    [3, '熟练', 200, 'level-3.png', '活跃的社区成员'],
-    [4, '精通', 500, 'level-4.png', '资深社区贡献者'],
-    [5, '专家', 1000, 'level-5.png', '社区核心用户'],
-    [6, '大师', 2000, 'level-6.png', '社区领袖'],
-    [7, '钻石', 5000, 'level-7.png', '顶级社区达人']
-  ];
-  userLevels.forEach(l => {
-    runWithParams('INSERT INTO user_levels (level, name, min_points, icon, description) VALUES (?, ?, ?, ?, ?)', l);
-  });
+  // 默认用户等级配置（检查是否已有）
+  const levelCount = db.exec('SELECT COUNT(*) as count FROM user_levels');
+  if (levelCount[0]?.values[0]?.[0] === 0) {
+    const userLevels = [
+      [1, '新手', 0, 'level-1.png', '刚加入社区的新用户'],
+      [2, '见习', 50, 'level-2.png', '开始参与社区互动'],
+      [3, '熟练', 200, 'level-3.png', '活跃的社区成员'],
+      [4, '精通', 500, 'level-4.png', '资深社区贡献者'],
+      [5, '专家', 1000, 'level-5.png', '社区核心用户'],
+      [6, '大师', 2000, 'level-6.png', '社区领袖'],
+      [7, '钻石', 5000, 'level-7.png', '顶级社区达人']
+    ];
+    userLevels.forEach(l => {
+      runWithParams('INSERT INTO user_levels (level, name, min_points, icon, description) VALUES (?, ?, ?, ?, ?)', l);
+    });
+  }
 
-  // 默认积分规则
-  const pointsRules = [
-    ['create_post', 5, 20, '发布帖子获得积分', 1],
-    ['create_comment', 2, 30, '发表评论获得积分', 1],
-    ['receive_like', 1, 50, '帖子或评论被点赞', 1],
-    ['marked_essence', 20, null, '帖子被标记为精华', 1]
-  ];
-  pointsRules.forEach(r => {
-    runWithParams('INSERT INTO points_rules (action_type, points, daily_limit, description, is_enabled) VALUES (?, ?, ?, ?, ?)', r);
-  });
+  // 默认积分规则（检查是否已有）
+  const ruleCount = db.exec('SELECT COUNT(*) as count FROM points_rules');
+  if (ruleCount[0]?.values[0]?.[0] === 0) {
+    const pointsRules = [
+      ['create_post', 5, 20, '发布帖子获得积分', 1],
+      ['create_comment', 2, 30, '发表评论获得积分', 1],
+      ['receive_like', 1, 50, '帖子或评论被点赞', 1],
+      ['marked_essence', 20, null, '帖子被标记为精华', 1]
+    ];
+    pointsRules.forEach(r => {
+      runWithParams('INSERT INTO points_rules (action_type, points, daily_limit, description, is_enabled) VALUES (?, ?, ?, ?, ?)', r);
+    });
+  }
 
   // 为所有用户创建积分账户
   const userIds = all('SELECT id FROM users');
   userIds.forEach(u => {
-    runWithParams('INSERT INTO points_accounts (user_id, total_points, level) VALUES (?, 0, 1)', [u.id]);
+    const existing = get('SELECT id FROM points_accounts WHERE user_id = ?', [u.id]);
+    if (!existing) {
+      runWithParams('INSERT INTO points_accounts (user_id, total_points, level) VALUES (?, 0, 1)', [u.id]);
+    }
   });
 
   console.log('✅ 默认数据已初始化');

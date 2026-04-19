@@ -426,7 +426,13 @@ const deletePost = async () => {
 };
 
 const formatContent = (content) => {
-  // 简单的Markdown转HTML + @提及高亮 + URL转链接
+  // Check if content is HTML (from TipTap editor)
+  if (content.includes('<p>') || content.includes('<h2>') || content.includes('<img')) {
+    // Content is already HTML, just add @mention highlighting
+    return content.replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
+  }
+
+  // Legacy markdown content - convert to HTML
   return content
     .replace(/\n/g, '<br>')
     .replace(/## (.*)/g, '<h3>$1</h3>')
@@ -877,5 +883,69 @@ const formatDate = (dateStr) => {
 
 :deep(.link:hover) {
   color: #5a67d8;
+}
+
+/* 富文本内容样式 */
+:deep(.post-body h2) {
+  font-size: 1.5em;
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+}
+
+:deep(.post-body h3) {
+  font-size: 1.25em;
+  margin: 0.8em 0 0.4em;
+  font-weight: bold;
+}
+
+:deep(.post-body ul),
+:deep(.post-body ol) {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+
+:deep(.post-body li) {
+  margin: 0.25em 0;
+}
+
+:deep(.post-body blockquote) {
+  border-left: 3px solid #667eea;
+  padding-left: 1em;
+  margin: 1em 0;
+  color: #666;
+  background: #f9f9f9;
+}
+
+:deep(.post-body pre) {
+  background: #f5f5f5;
+  padding: 1em;
+  border-radius: 4px;
+  overflow-x: auto;
+}
+
+:deep(.post-body code) {
+  background: #f5f5f5;
+  padding: 2px 4px;
+  border-radius: 2px;
+  font-family: monospace;
+}
+
+:deep(.post-body img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 1em 0;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+:deep(.post-body img:hover) {
+  transform: scale(1.02);
+}
+
+:deep(.post-body hr) {
+  border: none;
+  border-top: 2px solid #e0e0e0;
+  margin: 2em 0;
 }
 </style>

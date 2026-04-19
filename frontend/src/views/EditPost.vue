@@ -32,14 +32,7 @@
 
         <div class="form-group">
           <label>帖子内容</label>
-          <textarea
-            v-model="content"
-            placeholder="请输入内容，支持简单的Markdown格式"
-            rows="10"
-          ></textarea>
-          <div class="content-hint">
-            提示：使用 ## 表示小标题，**文字** 表示加粗
-          </div>
+          <RichTextEditor v-model:content="content" />
         </div>
 
         <div class="form-actions">
@@ -58,6 +51,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { postApi, categoryApi } from '../api';
 import { userStore } from '../stores/user';
+import RichTextEditor from '../components/RichTextEditor.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -142,7 +136,7 @@ const cancel = () => {
   margin: 20px;
   padding: 30px;
   border-radius: 8px;
-  max-width: 600px;
+  max-width: 800px;
 }
 
 .form-box h1 {
@@ -168,8 +162,7 @@ const cancel = () => {
 }
 
 .form-group select,
-.form-group input,
-.form-group textarea {
+.form-group input {
   width: 100%;
   padding: 10px;
   border: 1px solid #e0e0e0;
@@ -179,19 +172,8 @@ const cancel = () => {
 }
 
 .form-group select:focus,
-.form-group input:focus,
-.form-group textarea:focus {
+.form-group input:focus {
   border-color: #667eea;
-}
-
-.form-group textarea {
-  resize: vertical;
-}
-
-.content-hint {
-  font-size: 12px;
-  color: #999;
-  margin-top: 6px;
 }
 
 .form-actions {
