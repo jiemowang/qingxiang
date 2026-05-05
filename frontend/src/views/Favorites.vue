@@ -24,7 +24,8 @@
         class="favorite-item"
         @click="goToPost(item.post_id)"
       >
-        <div class="post-avatar">{{ item.author_name[0] }}</div>
+        <img v-if="item.author_avatar && item.author_avatar !== '/default-avatar.png'" :src="item.author_avatar" class="post-avatar-img" />
+        <div v-else class="post-avatar">{{ item.author_name[0] }}</div>
         <div class="post-content">
           <div class="post-title">
             <span v-if="item.is_top" class="top-tag">置顶</span>
@@ -175,6 +176,13 @@ const formatDate = (dateStr) => {
   font-size: 18px;
 }
 
+.post-avatar-img {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .post-content {
   margin-left: 15px;
   flex: 1;
@@ -231,5 +239,58 @@ const formatDate = (dateStr) => {
 .remove-btn:hover {
   background: #ff6b6b;
   color: white;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .header h1 {
+    font-size: 16px;
+  }
+
+  .back-link {
+    font-size: 14px;
+  }
+
+  .favorite-list {
+    margin: 10px;
+  }
+
+  .favorite-item {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .post-avatar, .post-avatar-img {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .post-content {
+    margin-left: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .post-title {
+    font-size: 15px;
+  }
+
+  .post-meta {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .remove-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px;
+  }
 }
 </style>

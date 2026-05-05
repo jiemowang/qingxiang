@@ -296,4 +296,58 @@ const deleteCategory = async (id) => {
 .cancel-btn {
   background: #f0f0f0;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .back-link {
+    font-size: 14px;
+  }
+
+  .title {
+    font-size: 16px;
+  }
+
+  .create-section, .category-list {
+    margin: 10px;
+    padding: 15px;
+  }
+
+  .create-form {
+    flex-wrap: wrap;
+  }
+
+  .create-form input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .create-form button {
+    width: 100%;
+  }
+
+  .category-item {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .cat-info {
+    width: 100%;
+  }
+
+  .cat-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .modal-content {
+    width: 95%;
+    padding: 20px;
+  }
+}
 </style>

@@ -355,4 +355,70 @@ const logout = () => {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .user-info .user-avatar-link,
+  .user-info button {
+    display: none;
+  }
+
+  .content {
+    padding: 10px;
+  }
+
+  .filter-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .search-input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .status-select {
+    width: 48%;
+  }
+
+  .create-btn {
+    width: 48%;
+    text-align: center;
+  }
+
+  .vote-card {
+    padding: 15px;
+  }
+
+  .vote-title {
+    font-size: 16px;
+  }
+
+  .vote-header {
+    flex-wrap: wrap;
+  }
+
+  .voted-badge {
+    position: static;
+    transform: none;
+    margin-top: 10px;
+  }
+
+  .vote-stats {
+    flex-wrap: wrap;
+  }
+}
 </style>

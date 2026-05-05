@@ -11,7 +11,8 @@
           class="user-item"
           @click="login(user.username)"
         >
-          <div class="avatar">{{ user.nickname[0] }}</div>
+          <img v-if="user.avatar && user.avatar !== '/default-avatar.png'" :src="user.avatar" class="avatar-img" />
+          <div v-else class="avatar">{{ user.nickname[0] }}</div>
           <div class="info">
             <span class="nickname">{{ user.nickname }}</span>
             <span class="role" v-if="user.role === 'admin'">管理员</span>
@@ -79,7 +80,9 @@ const login = async (username) => {
   background: white;
   padding: 40px;
   border-radius: 12px;
-  width: 400px;
+  width: 90%;
+  max-width: 400px;
+  min-width: 280px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
 }
 
@@ -126,6 +129,13 @@ h1 {
   align-items: center;
   justify-content: center;
   font-weight: bold;
+}
+
+.avatar-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .info {
@@ -201,5 +211,50 @@ button {
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .login-box {
+    padding: 20px;
+    margin: 10px;
+    width: 95%;
+    min-width: auto;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+  }
+
+  .user-item {
+    padding: 10px 12px;
+  }
+
+  .avatar, .avatar-img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .nickname {
+    font-size: 14px;
+  }
+
+  input {
+    padding: 10px;
+    font-size: 16px; /* 防止 iOS 自动缩放 */
+  }
+
+  button {
+    padding: 10px 20px;
+  }
+
+  .divider::before,
+  .divider::after {
+    width: 25%;
+  }
 }
 </style>

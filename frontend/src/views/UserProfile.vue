@@ -5,18 +5,38 @@
       <router-link to="/" class="back-link">← 返回首页</router-link>
       <h1>个人主页</h1>
       <div class="user-info">
-        <span>{{ user?.nickname }}</span>
+        <span>{{ userInfo?.nickname }}</span>
       </div>
     </header>
 
     <!-- 用户信息卡片 -->
     <div class="profile-card">
-      <div class="avatar">{{ user?.nickname?.[0] }}</div>
-      <div class="profile-info">
-        <div class="nickname">{{ user?.nickname }}</div>
-        <div class="username">账号：{{ user?.username }}</div>
-        <div class="role-tag">{{ user?.role === 'admin' ? '管理员' : '普通用户' }}</div>
+      <div class="avatar-wrapper" @click="showAvatarUpload = true">
+        <img v-if="userInfo?.avatar && userInfo.avatar !== '/default-avatar.png'" :src="userInfo.avatar" class="avatar-img" />
+        <div v-else class="avatar">{{ userInfo?.nickname?.[0] }}</div>
+        <div class="avatar-edit-tip">更换头像</div>
       </div>
+      <div class="profile-info">
+        <div class="nickname-row">
+          <span class="nickname">{{ userInfo?.nickname }}</span>
+          <button class="edit-btn" @click="showNicknameEdit = true">编辑</button>
+        </div>
+        <div class="username">账号：{{ userInfo?.username }}</div>
+        <div class="role-tag">{{ userInfo?.role === 'admin' ? '管理员' : '普通用户' }}</div>
+      </div>
+    </div>
+
+    <!-- 积分信息 -->
+    <div class="points-card" v-if="pointsInfo">
+      <div class="points-item">
+        <div class="points-value">{{ pointsInfo.total_points }}</div>
+        <div class="points-label">积分</div>
+      </div>
+      <div class="points-item">
+        <div class="points-value">{{ pointsInfo.level_name }}</div>
+        <div class="points-label">等级</div>
+      </div>
+      <router-link to="/points" class="points-link">查看详情 →</router-link>
     </div>
 
     <!-- 统计数据 -->
@@ -103,18 +123,58 @@
         </div>
       </div>
     </div>
+
+    <!-- 编辑昵称弹窗 -->
+    <div v-if="showNicknameEdit" class="modal" @click.self="showNicknameEdit = false">
+      <div class="modal-content">
+        <h3>修改昵称</h3>
+        <input
+          v-model="newNickname"
+          placeholder="请输入新昵称（2-20字符）"
+          maxlength="20"
+        />
+        <div class="modal-actions">
+          <button @click="showNicknameEdit = false" class="cancel-btn">取消</button>
+          <button @click="updateNickname" class="save-btn" :disabled="newNickname.length < 2">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 上传头像弹窗 -->
+    <div v-if="showAvatarUpload" class="modal" @click.self="showAvatarUpload = false">
+      <div class="modal-content">
+        <h3>更换头像</h3>
+        <div class="avatar-upload-area" @click="triggerAvatarSelect">
+          <img v-if="previewAvatar" :src="previewAvatar" class="preview-img" />
+          <div v-else class="upload-placeholder">
+            <p>点击选择图片</p>
+            <p class="hint">支持 JPG、PNG，最大 2MB</p>
+          </div>
+        </div>
+        <input ref="avatarInput" type="file" accept="image/*" @change="handleAvatarSelect" style="display: none" />
+        <div class="modal-actions">
+          <button @click="triggerAvatarSelect" class="select-btn">选择图片</button>
+          <button @click="showAvatarUpload = false" class="cancel-btn">取消</button>
+          <button @click="uploadAvatar" class="save-btn" :disabled="!selectedAvatarFile || uploadingAvatar">
+            {{ uploadingAvatar ? '上传中...' : '保存' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { postApi, commentApi, favoriteApi } from '../api';
+import { postApi, commentApi, favoriteApi, userApi, attachmentApi, pointsApi } from '../api';
 import { userStore } from '../stores/user';
 
 const router = useRouter();
 const user = computed(() => userStore.state.user);
 
+const userInfo = ref(null);
+const pointsInfo = ref(null);
 const currentTab = ref('posts');
 const myPosts = ref([]);
 const myComments = ref([]);
@@ -127,16 +187,50 @@ const postsCount = ref(0);
 const commentsCount = ref(0);
 const favoritesCount = ref(0);
 
+// 编辑昵称
+const showNicknameEdit = ref(false);
+const newNickname = ref('');
+
+// 上传头像
+const showAvatarUpload = ref(false);
+const previewAvatar = ref('');
+const selectedAvatarFile = ref(null);
+const uploadingAvatar = ref(false);
+const avatarInput = ref(null);
+
 onMounted(async () => {
+  await loadUserInfo();
+  await loadPointsInfo();
   await loadMyPosts();
   await loadMyComments();
   await loadMyFavorites();
 });
 
+const loadUserInfo = async () => {
+  try {
+    const res = await userApi.getMe();
+    userInfo.value = res.data;
+    newNickname.value = res.data.nickname;
+    // 同步更新 userStore
+    userStore.setUser(res.data);
+  } catch (e) {
+    console.error(e);
+  }
+};
+
+const loadPointsInfo = async () => {
+  try {
+    const res = await pointsApi.getMe();
+    pointsInfo.value = res.data.data;
+  } catch (e) {
+    console.error(e);
+  }
+};
+
 const loadMyPosts = async () => {
   loadingPosts.value = true;
   try {
-    const res = await postApi.getByUser(user.value?.id);
+    const res = await postApi.getByUser(userInfo.value?.id || user.value?.id);
     myPosts.value = res.data.posts || [];
     postsCount.value = res.data.total || myPosts.value.length;
   } catch (e) {
@@ -148,7 +242,7 @@ const loadMyPosts = async () => {
 const loadMyComments = async () => {
   loadingComments.value = true;
   try {
-    const res = await commentApi.getByUser(user.value?.id);
+    const res = await commentApi.getByUser(userInfo.value?.id || user.value?.id);
     myComments.value = res.data;
     commentsCount.value = myComments.value.length;
   } catch (e) {
@@ -167,6 +261,83 @@ const loadMyFavorites = async () => {
     console.error(e);
   }
   loadingFavorites.value = false;
+};
+
+const updateNickname = async () => {
+  if (newNickname.value.length < 2) return;
+  try {
+    const res = await userApi.updateMe({ nickname: newNickname.value });
+    userInfo.value = res.data.data;
+    userStore.setUser(res.data.data);
+    showNicknameEdit.value = false;
+  } catch (e) {
+    if (e.response?.data?.error) {
+      alert(e.response.data.error);
+    } else {
+      alert('修改失败');
+    }
+  }
+};
+
+const handleAvatarSelect = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    alert('请选择图片文件');
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    alert('图片大小不能超过 2MB');
+    return;
+  }
+
+  selectedAvatarFile.value = file;
+  previewAvatar.value = URL.createObjectURL(file);
+};
+
+const triggerAvatarSelect = () => {
+  if (avatarInput.value) {
+    avatarInput.value.click();
+  }
+};
+
+const uploadAvatar = async () => {
+  if (!selectedAvatarFile.value) return;
+  uploadingAvatar.value = true;
+
+  try {
+    // 上传头像图片
+    const uploadRes = await attachmentApi.uploadImage(selectedAvatarFile.value, 'avatar');
+    console.log('Upload result:', uploadRes);
+    if (!uploadRes.data || !uploadRes.data.success) {
+      throw new Error('图片上传失败');
+    }
+
+    // 更新用户头像 URL
+    const avatarUrl = uploadRes.data.data.url;
+    console.log('Avatar URL:', avatarUrl);
+
+    const res = await userApi.updateMe({ avatar: avatarUrl });
+    console.log('Update result:', res);
+
+    if (!res.data || !res.data.success) {
+      throw new Error('头像更新失败');
+    }
+
+    userInfo.value = res.data.data;
+    userStore.setUser(res.data.data);
+
+    showAvatarUpload.value = false;
+    previewAvatar.value = '';
+    selectedAvatarFile.value = null;
+    alert('头像已更换');
+  } catch (e) {
+    console.error('Upload avatar error:', e);
+    alert('上传失败：' + (e.response?.data?.error || e.message || '请重试'));
+  } finally {
+    uploadingAvatar.value = false;
+  }
 };
 
 const goToPost = (postId) => {
@@ -240,6 +411,88 @@ const formatDate = (dateStr) => {
   justify-content: center;
   font-weight: bold;
   font-size: 32px;
+}
+
+.avatar-wrapper {
+  position: relative;
+  cursor: pointer;
+}
+
+.avatar-img {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-edit-tip {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  font-size: 12px;
+  text-align: center;
+  padding: 4px;
+  border-radius: 0 0 40px 40px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.avatar-wrapper:hover .avatar-edit-tip {
+  opacity: 1;
+}
+
+.nickname-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.edit-btn {
+  padding: 4px 10px;
+  background: #f0f0f0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.edit-btn:hover {
+  background: #e8e8e8;
+}
+
+.points-card {
+  background: white;
+  margin: 20px;
+  padding: 15px 20px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.points-item {
+  text-align: center;
+}
+
+.points-value {
+  font-size: 20px;
+  font-weight: 600;
+  color: #667eea;
+}
+
+.points-label {
+  font-size: 12px;
+  color: #666;
+}
+
+.points-link {
+  margin-left: auto;
+  color: #667eea;
+  text-decoration: none;
+  font-size: 13px;
 }
 
 .profile-info {
@@ -390,5 +643,216 @@ const formatDate = (dateStr) => {
   color: #999;
   display: flex;
   gap: 15px;
+}
+
+/* 弹窗样式 */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  width: 350px;
+}
+
+.modal-content h3 {
+  margin: 0 0 15px;
+  text-align: center;
+}
+
+.modal-content input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cancel-btn {
+  padding: 8px 16px;
+  background: #f0f0f0;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.save-btn {
+  padding: 8px 16px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.select-btn {
+  padding: 8px 16px;
+  background: #f0f0f0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.avatar-upload-area {
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 15px;
+  border: 2px dashed #e0e0e0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upload-placeholder {
+  text-align: center;
+  color: #666;
+}
+
+.upload-placeholder p {
+  margin: 5px 0;
+}
+
+.upload-placeholder .hint {
+  font-size: 12px;
+  color: #999;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .header h1 {
+    font-size: 16px;
+  }
+
+  .back-link {
+    font-size: 14px;
+  }
+
+  .profile-card {
+    margin: 10px;
+    padding: 15px;
+    flex-wrap: wrap;
+    text-align: center;
+  }
+
+  .avatar, .avatar-img {
+    width: 60px;
+    height: 60px;
+    font-size: 24px;
+  }
+
+  .profile-info {
+    margin-left: 0;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .nickname {
+    font-size: 18px;
+  }
+
+  .nickname-row {
+    justify-content: center;
+  }
+
+  .points-card {
+    margin: 10px;
+    flex-wrap: wrap;
+  }
+
+  .points-link {
+    width: 100%;
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  .stats-card {
+    margin: 10px;
+    flex-wrap: wrap;
+  }
+
+  .stat-item {
+    width: 33%;
+  }
+
+  .stat-count {
+    font-size: 24px;
+  }
+
+  .tab-bar {
+    margin: 10px;
+    flex-wrap: wrap;
+  }
+
+  .tab-item {
+    flex: 1;
+    text-align: center;
+  }
+
+  .content-list {
+    margin: 10px;
+    padding: 10px;
+  }
+
+  .item-title {
+    font-size: 15px;
+  }
+
+  .item-meta {
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .item-excerpt {
+    max-width: 100%;
+    font-size: 13px;
+  }
+
+  .modal-content {
+    width: 95%;
+    max-width: 350px;
+  }
+
+  .avatar-upload-area {
+    width: 120px;
+    height: 120px;
+  }
 }
 </style>

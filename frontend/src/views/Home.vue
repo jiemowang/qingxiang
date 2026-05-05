@@ -3,7 +3,7 @@
     <!-- 头部导航 -->
     <header class="header">
       <div class="logo">企业论坛</div>
-      <div class="nav">
+      <div class="nav desktop-nav">
         <router-link to="/" class="nav-link active">首页</router-link>
         <router-link to="/knowledge" class="nav-link">知识库</router-link>
         <router-link to="/votes" class="nav-link">投票</router-link>
@@ -22,17 +22,20 @@
         <router-link v-if="isAdmin" to="/broadcast" class="nav-link">发布公告</router-link>
       </div>
       <div class="user-info">
-        <router-link to="/notifications" class="notification-bell">
+        <!-- 移动端汉堡菜单 -->
+        <MobileNav :unreadCount="unreadCount" />
+        <!-- 桌面端通知和头像 -->
+        <router-link to="/notifications" class="notification-bell desktop-only">
           <span class="bell-icon">🔔</span>
           <span v-if="unreadCount > 0" class="unread-badge">
             {{ unreadCount > 99 ? '99+' : unreadCount }}
           </span>
         </router-link>
-        <router-link to="/profile" class="user-avatar-link">
+        <router-link to="/profile" class="user-avatar-link desktop-only">
           <img v-if="user?.avatar && user.avatar !== '/default-avatar.png'" :src="user.avatar" class="header-avatar-img" />
           <div v-else class="header-avatar">{{ user?.nickname?.[0] }}</div>
         </router-link>
-        <button @click="logout">退出</button>
+        <button class="desktop-only" @click="logout">退出</button>
       </div>
     </header>
 
@@ -121,6 +124,7 @@ import { ref, onMounted, watch, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { postApi, categoryApi, notificationApi } from '../api';
 import { userStore } from '../stores/user';
+import MobileNav from '../components/MobileNav.vue';
 
 const router = useRouter();
 const user = computed(() => userStore.state.user);
@@ -536,5 +540,100 @@ const logout = () => {
 .pagination button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .desktop-nav {
+    display: none;
+  }
+
+  .search-bar {
+    margin: 10px;
+    padding: 10px;
+    flex-wrap: wrap;
+  }
+
+  .search-bar input {
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+
+  .search-bar button {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  .filter-bar {
+    margin: 10px;
+    padding: 10px;
+    flex-wrap: wrap;
+  }
+
+  .categories {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  .cat-item {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+
+  .new-post-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+
+  .post-list {
+    margin: 10px;
+  }
+
+  .post-item {
+    padding: 10px;
+  }
+
+  .post-avatar, .post-avatar-img {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .post-content {
+    margin-left: 10px;
+  }
+
+  .post-title {
+    font-size: 15px;
+  }
+
+  .post-meta {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .post-stats {
+    font-size: 11px;
+    gap: 8px;
+  }
+
+  .pagination {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .pagination button {
+    padding: 6px 12px;
+  }
 }
 </style>

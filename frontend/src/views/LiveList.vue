@@ -451,4 +451,62 @@ onMounted(() => {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .live-list-container {
+    padding: 10px;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .header-left {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .page-header h1 {
+    font-size: 20px;
+  }
+
+  .btn-primary {
+    width: 100%;
+  }
+
+  .filter-bar {
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .status-select {
+    width: 100%;
+  }
+
+  .live-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .live-cover {
+    height: 120px;
+  }
+
+  .live-title {
+    font-size: 15px;
+  }
+
+  .live-desc {
+    font-size: 12px;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+  }
+}
 </style>

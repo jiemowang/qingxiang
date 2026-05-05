@@ -10,6 +10,8 @@ backend/data/*.db
 # Environment files
 .env
 .env.local
+**/.env
+**/.env.local
 
 # IDE
 .vscode/
@@ -26,3 +28,6 @@ Thumbs.db
 # Temp files
 *.tmp
 *.temp
+
+# Uploaded files (runtime data)
+backend/uploads/

@@ -275,4 +275,60 @@ const formatDate = (dateStr) => {
 .pagination span {
   color: #666;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .back-link {
+    font-size: 14px;
+  }
+
+  .title {
+    font-size: 16px;
+  }
+
+  .post-list {
+    margin: 10px;
+  }
+
+  .post-item {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .post-info {
+    width: 100%;
+  }
+
+  .post-title {
+    font-size: 15px;
+  }
+
+  .post-meta {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .post-stats {
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+
+  .post-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px;
+  }
+}
 </style>

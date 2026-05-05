@@ -544,4 +544,85 @@ const logout = () => {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .user-info .user-avatar-link,
+  .user-info button {
+    display: none;
+  }
+
+  .search-bar {
+    margin: 10px;
+    padding: 10px;
+    flex-wrap: wrap;
+  }
+
+  .search-bar input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .new-doc-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .filter-bar {
+    margin: 10px;
+    padding: 10px;
+    flex-wrap: wrap;
+  }
+
+  .categories {
+    width: 100%;
+  }
+
+  .cat-item, .child-cat {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+
+  .tag-bar {
+    margin: 10px;
+    padding: 10px;
+  }
+
+  .doc-list {
+    margin: 10px;
+  }
+
+  .doc-item {
+    padding: 10px;
+  }
+
+  .doc-title {
+    font-size: 15px;
+  }
+
+  .doc-meta {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .doc-stats {
+    font-size: 11px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
 </style>

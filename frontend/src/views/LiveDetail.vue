@@ -753,4 +753,105 @@ onUnmounted(() => {
   padding: 15px 20px;
   border-radius: 4px;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .live-detail-container {
+    padding: 10px;
+  }
+
+  .page-nav {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn-nav {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .live-header {
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px;
+  }
+
+  .header-left {
+    width: 100%;
+  }
+
+  .live-title {
+    font-size: 18px;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-edit, .btn-start, .btn-end, .btn-stats, .btn-delete {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .live-info-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 15px;
+    font-size: 13px;
+  }
+
+  .push-info {
+    padding: 10px 15px;
+    margin-bottom: 10px;
+  }
+
+  .push-info h4 {
+    font-size: 14px;
+  }
+
+  .push-url-box {
+    padding: 8px 10px;
+  }
+
+  .push-url-box p {
+    font-size: 12px;
+  }
+
+  .video-element {
+    height: 240px;
+  }
+
+  .reserve-section {
+    flex-wrap: wrap;
+    padding: 15px;
+    gap: 10px;
+  }
+
+  .btn-reserve, .btn-playback {
+    width: 100%;
+    padding: 10px 20px;
+  }
+
+  .description-section {
+    padding: 15px;
+  }
+
+  .description-section h3 {
+    font-size: 14px;
+  }
+
+  .description-section p {
+    font-size: 13px;
+  }
+
+  .chat-section {
+    padding: 15px;
+  }
+
+  .chat-disabled-notice {
+    padding: 15px;
+  }
+}
 </style>

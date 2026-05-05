@@ -11,6 +11,7 @@
 
     <!-- 操作栏 -->
     <div class="action-bar">
+      <router-link to="/notification-settings" class="settings-link">通知设置</router-link>
       <button @click="markAllAsRead" :disabled="unreadTotal === 0">
         全部标记已读
       </button>
@@ -33,16 +34,25 @@
       >
         <div class="notification-icon">
           <span v-if="notification.type === 'mention'" class="icon mention-icon">@</span>
-          <span v-else-if="notification.type === 'comment_reply'" class="icon reply-icon">💬</span>
-          <span v-else-if="notification.type === 'reply_reply'" class="icon reply-reply-icon">↩️</span>
+          <span v-else-if="notification.type === 'comment_reply' || notification.type === 'reply_reply' || notification.type === 'reply'" class="icon reply-icon">💬</span>
+          <span v-else-if="notification.type === 'like'" class="icon like-icon">👍</span>
+          <span v-else-if="notification.type === 'system'" class="icon system-icon">📢</span>
+          <span v-else-if="notification.type === 'sentiment'" class="icon sentiment-icon">⚠️</span>
         </div>
         <div class="notification-content">
           <div class="notification-title">
-            <strong>{{ notification.trigger_user_name }}</strong>
+            <strong v-if="notification.type !== 'system'">{{ notification.trigger_user_name }}</strong>
+            <strong v-else>{{ notification.title || '系统公告' }}</strong>
+            {{ notification.type === 'system' ? '' : notification.content }}
+          </div>
+          <div v-if="notification.type === 'system'" class="system-content">
             {{ notification.content }}
           </div>
-          <div class="notification-meta">
+          <div v-if="notification.post_title" class="notification-meta">
             <span class="post-title">帖子：{{ notification.post_title }}</span>
+            <span class="time">{{ formatDate(notification.created_at) }}</span>
+          </div>
+          <div v-else class="notification-meta">
             <span class="time">{{ formatDate(notification.created_at) }}</span>
           </div>
           <div v-if="notification.trigger_comment_content" class="notification-excerpt">
@@ -120,8 +130,15 @@ const handleNotificationClick = async (notification) => {
     }
   }
 
+  // 系统通知不需要跳转
+  if (notification.type === 'system') {
+    return;
+  }
+
   // 跳转到帖子详情
-  router.push(`/post/${notification.post_id}`);
+  if (notification.post_id) {
+    router.push(`/post/${notification.post_id}`);
+  }
 };
 
 const markAllAsRead = async () => {
@@ -187,7 +204,18 @@ const formatDate = (dateStr) => {
   margin: 20px;
   border-radius: 8px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.settings-link {
+  color: #667eea;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.settings-link:hover {
+  text-decoration: underline;
 }
 
 .action-bar button {
@@ -255,9 +283,28 @@ const formatDate = (dateStr) => {
   font-size: 18px;
 }
 
+.like-icon {
+  color: #ff6b6b;
+}
+
+.system-icon {
+  color: #ffa500;
+}
+
+.sentiment-icon {
+  color: #ff4444;
+}
+
 .notification-content {
   flex: 1;
   margin-left: 10px;
+}
+
+.system-content {
+  font-size: 14px;
+  color: #333;
+  margin-top: 8px;
+  line-height: 1.5;
 }
 
 .notification-title {

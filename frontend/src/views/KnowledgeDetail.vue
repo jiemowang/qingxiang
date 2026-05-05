@@ -1008,4 +1008,99 @@ const onAvatarError = (e) => {
   line-height: 1.6;
   color: #333;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .user-info .user-avatar-link,
+  .user-info button {
+    display: none;
+  }
+
+  .detail-content {
+    padding: 10px;
+  }
+
+  .doc-header {
+    padding: 15px;
+  }
+
+  .doc-title {
+    font-size: 20px;
+  }
+
+  .doc-title-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .doc-meta {
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .doc-tags {
+    flex-wrap: wrap;
+  }
+
+  .doc-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .action-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .doc-content {
+    padding: 15px;
+  }
+
+  .comments-section {
+    padding: 15px;
+  }
+
+  .comment-input textarea {
+    font-size: 16px;
+  }
+
+  .comment-avatar, .comment-avatar-img {
+    width: 35px;
+    height: 35px;
+    font-size: 14px;
+  }
+
+  .comment-children {
+    margin-left: 20px;
+  }
+
+  .reply-avatar, .reply-avatar-img {
+    width: 25px;
+    height: 25px;
+    font-size: 12px;
+  }
+
+  .modal-content {
+    width: 95%;
+    padding: 15px;
+  }
+
+  .modal-content.large {
+    max-width: 95%;
+  }
+}
 </style>

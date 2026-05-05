@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { db } = require('../database');
+const { db, saveDatabase } = require('../database');
 
 // 获取用户列表（管理员）
 router.get('/', (req, res) => {
@@ -54,12 +54,51 @@ router.get('/me', (req, res) => {
     return res.status(401).json({ error: '请先登录' });
   }
 
-  const user = db.get('SELECT id, username, nickname, role, is_banned FROM users WHERE id = ?', [userId]);
+  const user = db.get('SELECT id, username, nickname, role, is_banned, avatar FROM users WHERE id = ?', [userId]);
   if (!user) {
     return res.status(404).json({ error: '用户不存在' });
   }
 
   res.json(user);
+});
+
+// 更新当前用户资料（昵称、头像）
+router.put('/me', (req, res) => {
+  const userId = req.headers['x-user-id'];
+  if (!userId) {
+    return res.status(401).json({ error: '请先登录' });
+  }
+
+  const { nickname, avatar } = req.body;
+
+  // 验证昵称
+  if (nickname) {
+    if (nickname.length < 2 || nickname.length > 20) {
+      return res.status(400).json({ error: '昵称长度需在2-20个字符之间' });
+    }
+    // 检查昵称是否已被其他人使用
+    const existing = db.get('SELECT id FROM users WHERE nickname = ? AND id != ?', [nickname, parseInt(userId)]);
+    if (existing) {
+      return res.status(400).json({ error: '昵称已被使用' });
+    }
+  }
+
+  // 获取当前用户信息
+  const currentUser = db.get('SELECT nickname, avatar FROM users WHERE id = ?', [parseInt(userId)]);
+  if (!currentUser) {
+    return res.status(404).json({ error: '用户不存在' });
+  }
+
+  // 使用传入值或保留原值
+  const newNickname = nickname || currentUser.nickname;
+  const newAvatar = avatar || currentUser.avatar;
+
+  // 更新用户信息
+  db._db.run('UPDATE users SET nickname = ?, avatar = ? WHERE id = ?', [newNickname, newAvatar, parseInt(userId)]);
+  saveDatabase();
+
+  const updated = db.get('SELECT id, username, nickname, role, avatar FROM users WHERE id = ?', [parseInt(userId)]);
+  res.json({ success: true, message: '资料已更新', data: updated });
 });
 
 module.exports = router;

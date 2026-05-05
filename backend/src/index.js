@@ -26,10 +26,13 @@ const livesRoutes = require('./routes/lives');
 
 const app = express();
 const server = http.createServer(app);
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 
 // 中间件
-app.use(cors());
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  credentials: true
+}));
 app.use(bodyParser.json({ charset: 'utf-8' }));
 app.use(bodyParser.urlencoded({ extended: true, charset: 'utf-8' }));
 
@@ -81,9 +84,10 @@ async function startServer() {
   const { initSocket } = require('./socket');
   const io = initSocket(server);
 
+  const host = process.env.HOST || 'localhost';
   server.listen(PORT, () => {
-    console.log(`🚀 论坛后端服务已启动: http://localhost:${PORT}`);
-    console.log(`📝 API健康检查: http://localhost:${PORT}/api/health`);
+    console.log(`🚀 论坛后端服务已启动: http://${host}:${PORT}`);
+    console.log(`📝 API健康检查: http://${host}:${PORT}/api/health`);
     console.log(`🔌 WebSocket服务已启动`);
   });
 }

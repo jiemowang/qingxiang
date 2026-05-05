@@ -1,13 +1,13 @@
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:3001/api';
+const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 // 获取当前用户ID
 const getUserId = () => localStorage.getItem('userId');
 
 // 创建axios实例，自动添加用户ID header
 const api = axios.create({
-  baseURL: API_BASE,
+  baseURL,
   headers: {
     'x-user-id': getUserId()
   }

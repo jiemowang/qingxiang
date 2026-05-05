@@ -731,4 +731,91 @@ const logout = () => {
   color: #667eea;
   text-decoration: none;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+    padding: 0 10px;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .user-info .user-avatar-link,
+  .user-info button {
+    display: none;
+  }
+
+  .content {
+    padding: 10px;
+  }
+
+  .vote-detail {
+    padding: 20px;
+  }
+
+  .vote-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .vote-title {
+    font-size: 20px;
+  }
+
+  .vote-meta {
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .vote-tags {
+    flex-wrap: wrap;
+  }
+
+  .option-label {
+    padding: 10px 12px;
+  }
+
+  .option-content {
+    font-size: 14px;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 12px;
+  }
+
+  .result-item {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .result-header {
+    flex-wrap: wrap;
+  }
+
+  .admin-actions {
+    margin-top: 20px;
+  }
+
+  .action-buttons {
+    flex-wrap: wrap;
+  }
+
+  .edit-btn, .close-btn, .extend-btn, .export-btn, .delete-btn {
+    width: 48%;
+    text-align: center;
+  }
+
+  .modal-content {
+    width: 95%;
+    padding: 20px;
+  }
+}
 </style>
