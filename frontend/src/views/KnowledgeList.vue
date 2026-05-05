@@ -19,8 +19,8 @@
       </div>
     </header>
 
-    <!-- 搜索和筛选 -->
-    <div class="search-bar">
+    <!-- 搜索和筛选（桌面端） -->
+    <div class="search-bar desktop-only">
       <input
         v-model="searchKeyword"
         placeholder="搜索文档标题或内容..."
@@ -31,8 +31,19 @@
       <router-link to="/knowledge/new" class="new-doc-btn">新建文档</router-link>
     </div>
 
-    <!-- 分类筛选 -->
-    <div class="filter-bar">
+    <!-- 移动端顶部操作栏 -->
+    <div class="mobile-action-bar">
+      <input
+        v-model="searchKeyword"
+        placeholder="搜索文档..."
+        @keyup.enter="doSearch"
+        class="mobile-search-input"
+      />
+      <button @click="doSearch" class="mobile-search-btn">🔍</button>
+    </div>
+
+    <!-- 分类筛选（桌面端） -->
+    <div class="filter-bar desktop-only">
       <div class="categories">
         <span
           :class="['cat-item', { active: currentCategory === null }]"
@@ -61,8 +72,27 @@
       </div>
     </div>
 
-    <!-- 标签筛选 -->
-    <div v-if="tags.length > 0" class="tag-bar">
+    <!-- 移动端分类和排序选择器 -->
+    <div class="mobile-filter-bar">
+      <select v-model="currentCategory" class="mobile-category-select">
+        <option :value="null">全部分类</option>
+        <template v-for="cat in categories" :key="cat.id">
+          <option :value="cat.id">{{ cat.name }} ({{ cat.doc_count }})</option>
+          <option v-for="child in cat.children" :key="child.id" :value="child.id">
+            -- {{ child.name }} ({{ child.doc_count }})
+          </option>
+        </template>
+      </select>
+      <select v-model="sortBy" @change="loadDocs" class="mobile-sort-select">
+        <option value="created_at">创建时间</option>
+        <option value="updated_at">更新时间</option>
+        <option value="view_count">浏览量</option>
+        <option value="like_count">点赞数</option>
+      </select>
+    </div>
+
+    <!-- 标签筛选（桌面端） -->
+    <div v-if="tags.length > 0" class="tag-bar desktop-only">
       <span class="tag-label">标签:</span>
       <span
         :class="['tag-item', { active: currentTag === null }]"
@@ -75,6 +105,21 @@
         @click="currentTag = tag.name"
       >{{ tag.name }} ({{ tag.doc_count }})</span>
     </div>
+
+    <!-- 移动端标签选择器 -->
+    <div v-if="tags.length > 0" class="mobile-tag-bar">
+      <select v-model="currentTag" @change="loadDocs" class="mobile-tag-select">
+        <option :value="null">全部标签</option>
+        <option v-for="tag in tags" :key="tag.id" :value="tag.name">
+          {{ tag.name }} ({{ tag.doc_count }})
+        </option>
+      </select>
+    </div>
+
+    <!-- 移动端浮动新建按钮 -->
+    <router-link to="/knowledge/new" class="floating-new-btn">
+      <span>+</span>
+    </router-link>
 
     <!-- 文档列表 -->
     <div class="doc-list">
@@ -547,10 +592,23 @@ const logout = () => {
   cursor: not-allowed;
 }
 
+/* 移动端浮动新建按钮 */
+.floating-new-btn {
+  display: none;
+}
+
+/* 移动端专用元素 - 默认隐藏 */
+.mobile-action-bar,
+.mobile-filter-bar,
+.mobile-tag-bar {
+  display: none;
+}
+
 /* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
   .knowledge-container {
     overflow-x: hidden;
+    padding-bottom: 70px;
   }
 
   .header {
@@ -574,86 +632,110 @@ const logout = () => {
     display: none;
   }
 
-  .search-bar {
-    margin: 12px;
-    padding: 12px;
-    flex-wrap: wrap;
-    gap: 10px;
-    border-radius: 12px;
+  /* 移动端搜索栏 */
+  .mobile-action-bar {
+    display: flex;
+    margin: 8px 12px;
+    gap: 8px;
+    align-items: center;
   }
 
-  .search-bar input {
-    width: 100%;
+  .mobile-search-input {
+    flex: 1;
+    padding: 10px 12px;
     font-size: 16px;
-    padding: 12px 14px;
-    min-height: 44px;
+    border: 1px solid #e0e0e0;
     border-radius: 8px;
+    min-height: 44px;
+    background: white;
   }
 
-  .search-bar button {
-    padding: 10px 18px;
+  .mobile-search-btn {
     min-height: 44px;
+    min-width: 44px;
+    background: #11998e;
+    color: white;
+    border: none;
     border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  /* 隐藏桌面搜索栏 */
+  .search-bar {
+    display: none;
+  }
+
+  /* 移动端分类和排序选择器 */
+  .mobile-filter-bar {
+    display: flex;
+    margin: 8px 12px;
+    gap: 8px;
+  }
+
+  .mobile-category-select,
+  .mobile-sort-select {
+    flex: 1;
+    padding: 10px;
     font-size: 15px;
-  }
-
-  .search-bar .clear-btn {
-    padding: 10px 14px;
-  }
-
-  .new-doc-btn {
-    width: 100%;
-    text-align: center;
-    padding: 12px 20px;
-    min-height: 44px;
+    border: 1px solid #e0e0e0;
     border-radius: 8px;
-    font-size: 15px;
+    min-height: 44px;
+    background: white;
+    appearance: none;
   }
 
+  /* 隐藏桌面筛选栏 */
   .filter-bar {
-    margin: 12px;
-    padding: 12px;
-    flex-wrap: wrap;
-    gap: 12px;
-    border-radius: 12px;
+    display: none;
   }
 
-  .categories {
+  /* 移动端标签选择器 */
+  .mobile-tag-bar {
+    display: block;
+    margin: 8px 12px;
+  }
+
+  .mobile-tag-select {
     width: 100%;
-    gap: 8px;
-  }
-
-  .cat-item, .child-cat {
-    padding: 8px 14px;
-    font-size: 14px;
-    border-radius: 20px;
-    min-height: 36px;
-    touch-action: manipulation;
-  }
-
-  .sort-select select {
-    width: 100%;
-    padding: 10px 14px;
+    padding: 10px;
     font-size: 15px;
-    min-height: 44px;
+    border: 1px solid #e0e0e0;
     border-radius: 8px;
+    min-height: 44px;
+    background: white;
+    appearance: none;
   }
 
+  /* 隐藏桌面标签栏 */
   .tag-bar {
-    margin: 12px;
-    padding: 12px;
-    border-radius: 12px;
-    gap: 8px;
+    display: none;
   }
 
-  .tag-label {
-    font-size: 14px;
+  /* 移动端浮动新建按钮 */
+  .floating-new-btn {
+    display: flex;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 56px;
+    height: 56px;
+    background: #11998e;
+    color: white;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 300;
+    box-shadow: 0 4px 12px rgba(17, 153, 142, 0.4);
+    z-index: 99;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
   }
 
-  .tag-item {
-    padding: 6px 12px;
-    font-size: 13px;
-    border-radius: 16px;
+  .floating-new-btn:active {
+    transform: scale(0.9);
+    box-shadow: 0 2px 8px rgba(17, 153, 142, 0.3);
   }
 
   .doc-list {

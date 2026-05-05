@@ -39,8 +39,8 @@
       </div>
     </header>
 
-    <!-- 搜索框 -->
-    <div class="search-bar">
+    <!-- 搜索框（桌面端） -->
+    <div class="search-bar desktop-only">
       <input
         v-model="searchKeyword"
         placeholder="搜索帖子标题或内容..."
@@ -50,8 +50,19 @@
       <button v-if="searchKeyword" @click="clearSearch" class="clear-btn">清除</button>
     </div>
 
-    <!-- 版块筛选 -->
-    <div class="filter-bar">
+    <!-- 移动端顶部操作栏 -->
+    <div class="mobile-action-bar">
+      <input
+        v-model="searchKeyword"
+        placeholder="搜索..."
+        @keyup.enter="doSearch"
+        class="mobile-search-input"
+      />
+      <button @click="doSearch" class="mobile-search-btn">🔍</button>
+    </div>
+
+    <!-- 版块筛选（桌面端） -->
+    <div class="filter-bar desktop-only">
       <div class="categories">
         <span
           :class="['cat-item', { active: currentCategory === null }]"
@@ -66,6 +77,21 @@
       </div>
       <router-link to="/new-post" class="new-post-btn">发帖</router-link>
     </div>
+
+    <!-- 移动端分类选择器 -->
+    <div class="mobile-filter-bar">
+      <select v-model="currentCategory" class="mobile-category-select">
+        <option :value="null">全部帖子</option>
+        <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+          {{ cat.name }} ({{ cat.post_count }})
+        </option>
+      </select>
+    </div>
+
+    <!-- 移动端浮动发帖按钮 -->
+    <router-link to="/new-post" class="floating-new-post-btn">
+      <span>+</span>
+    </router-link>
 
     <!-- 帖子列表 -->
     <div class="post-list">
@@ -542,11 +568,23 @@ const logout = () => {
   cursor: not-allowed;
 }
 
+/* 移动端浮动发帖按钮 */
+.floating-new-post-btn {
+  display: none;
+}
+
+/* 移动端专用操作栏 - 默认隐藏 */
+.mobile-action-bar,
+.mobile-filter-bar {
+  display: none;
+}
+
 /* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
   .home-container {
     /* 禁止横向滚动 */
     overflow-x: hidden;
+    padding-bottom: 70px; /* 给浮动按钮留空间 */
   }
 
   .header {
@@ -573,67 +611,83 @@ const logout = () => {
     gap: 8px;
   }
 
-  .search-bar {
-    margin: 12px;
-    padding: 12px;
-    flex-wrap: wrap;
+  /* 移动端搜索栏 - 紧凑型 */
+  .mobile-action-bar {
+    display: flex;
+    margin: 8px 12px;
     gap: 8px;
-    border-radius: 12px;
-  }
-
-  .search-bar input {
-    width: 100%;
-    padding: 12px 14px;
-    font-size: 16px;
-    border-radius: 8px;
-    min-height: 44px;
-  }
-
-  .search-bar button {
-    padding: 10px 18px;
-    font-size: 15px;
-    min-height: 44px;
-    border-radius: 8px;
-  }
-
-  .search-bar .clear-btn {
-    padding: 10px 14px;
-  }
-
-  .filter-bar {
-    margin: 12px;
-    padding: 12px;
-    flex-wrap: wrap;
-    gap: 12px;
-    border-radius: 12px;
-  }
-
-  .categories {
-    width: 100%;
-    margin-bottom: 12px;
-    gap: 8px;
-  }
-
-  .cat-item {
-    padding: 8px 14px;
-    font-size: 14px;
-    border-radius: 20px;
-    /* 触摸优化 */
-    min-height: 36px;
-    display: inline-flex;
     align-items: center;
-    touch-action: manipulation;
   }
 
-  .cat-item:active {
-    transform: scale(0.95);
-  }
-
-  .new-post-btn {
-    padding: 10px 20px;
-    font-size: 15px;
+  .mobile-search-input {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 16px;
+    border: 1px solid #e0e0e0;
     border-radius: 8px;
     min-height: 44px;
+    background: white;
+  }
+
+  .mobile-search-btn {
+    min-height: 44px;
+    min-width: 44px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  /* 移动端分类选择器 - 下拉列表替代标签 */
+  .mobile-filter-bar {
+    display: block;
+    margin: 8px 12px;
+  }
+
+  .mobile-category-select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    min-height: 44px;
+    background: white;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  /* 隐藏桌面端的搜索栏和筛选栏 */
+  .search-bar,
+  .filter-bar {
+    display: none;
+  }
+
+  /* 移动端浮动发帖按钮 */
+  .floating-new-post-btn {
+    display: flex;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 56px;
+    height: 56px;
+    background: #667eea;
+    color: white;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 300;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    z-index: 99;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .floating-new-post-btn:active {
+    transform: scale(0.9);
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
   }
 
   .post-list {

@@ -18,16 +18,36 @@
     </header>
 
     <div class="content">
-      <!-- 搜索和筛选 -->
-      <div class="filter-bar">
-        <input v-model="keyword" placeholder="搜索投票标题..." @keyup.enter="loadVotes" class="search-input" />
-        <select v-model="statusFilter" @change="loadVotes" class="status-select">
-          <option value="active">进行中</option>
-          <option value="closed">已截止</option>
-          <option value="all">全部</option>
-        </select>
-        <router-link to="/votes/new" class="create-btn">创建投票</router-link>
-      </div>
+      <!-- 搜索和筛选（桌面端） -->
+    <div class="filter-bar desktop-only">
+      <input v-model="keyword" placeholder="搜索投票标题..." @keyup.enter="loadVotes" class="search-input" />
+      <select v-model="statusFilter" @change="loadVotes" class="status-select">
+        <option value="active">进行中</option>
+        <option value="closed">已截止</option>
+        <option value="all">全部</option>
+      </select>
+      <router-link to="/votes/new" class="create-btn">创建投票</router-link>
+    </div>
+
+    <!-- 移动端顶部操作栏 -->
+    <div class="mobile-action-bar">
+      <input v-model="keyword" placeholder="搜索投票..." @keyup.enter="loadVotes" class="mobile-search-input" />
+      <button @click="loadVotes" class="mobile-search-btn">🔍</button>
+    </div>
+
+    <!-- 移动端状态筛选 -->
+    <div class="mobile-filter-bar">
+      <select v-model="statusFilter" @change="loadVotes" class="mobile-status-select">
+        <option value="active">进行中</option>
+        <option value="closed">已截止</option>
+        <option value="all">全部投票</option>
+      </select>
+    </div>
+
+    <!-- 移动端浮动创建按钮 -->
+    <router-link to="/votes/new" class="floating-create-btn">
+      <span>+</span>
+    </router-link>
 
       <!-- 投票列表 -->
       <div v-if="loading" class="loading">加载中...</div>
@@ -358,10 +378,22 @@ const logout = () => {
   cursor: not-allowed;
 }
 
+/* 移动端浮动创建按钮 */
+.floating-create-btn {
+  display: none;
+}
+
+/* 移动端专用元素 - 默认隐藏 */
+.mobile-action-bar,
+.mobile-filter-bar {
+  display: none;
+}
+
 /* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
   .vote-list-container {
     overflow-x: hidden;
+    padding-bottom: 70px;
   }
 
   .header {
@@ -385,39 +417,85 @@ const logout = () => {
     display: none;
   }
 
+  /* 移动端搜索栏 */
+  .mobile-action-bar {
+    display: flex;
+    margin: 8px 12px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .mobile-search-input {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    min-height: 44px;
+    background: white;
+  }
+
+  .mobile-search-btn {
+    min-height: 44px;
+    min-width: 44px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  /* 移动端状态筛选 */
+  .mobile-filter-bar {
+    display: block;
+    margin: 8px 12px;
+  }
+
+  .mobile-status-select {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    min-height: 44px;
+    background: white;
+    appearance: none;
+  }
+
+  /* 隐藏桌面筛选栏 */
+  .filter-bar {
+    display: none;
+  }
+
+  /* 移动端浮动创建按钮 */
+  .floating-create-btn {
+    display: flex;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 56px;
+    height: 56px;
+    background: #667eea;
+    color: white;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 300;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    z-index: 99;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .floating-create-btn:active {
+    transform: scale(0.9);
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+  }
+
   .content {
     padding: 12px;
-  }
-
-  .filter-bar {
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .search-input {
-    width: 100%;
-    font-size: 16px;
-    padding: 12px 14px;
-    min-height: 44px;
-    border-radius: 8px;
-  }
-
-  .status-select {
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 14px;
-    font-size: 15px;
-    border-radius: 8px;
-  }
-
-  .create-btn {
-    width: 100%;
-    min-height: 44px;
-    text-align: center;
-    padding: 12px 20px;
-    font-size: 15px;
-    border-radius: 8px;
   }
 
   .vote-list {

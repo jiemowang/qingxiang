@@ -1,15 +1,19 @@
 <template>
   <div class="live-list-container">
-    <div class="page-header">
+    <!-- 页面头部 -->
+    <header class="page-header">
       <div class="header-left">
         <button class="btn-back" @click="goHome">← 主页</button>
         <h1>直播列表</h1>
       </div>
-      <button class="btn-primary" @click="goToNewLive">创建直播</button>
-    </div>
+      <!-- 桌面端创建按钮 -->
+      <button class="btn-primary desktop-only" @click="goToNewLive">创建直播</button>
+      <!-- 移动端汉堡菜单 -->
+      <MobileNav />
+    </header>
 
-    <!-- 搜索和筛选 -->
-    <div class="filter-bar">
+    <!-- 搜索和筛选（桌面端） -->
+    <div class="filter-bar desktop-only">
       <input
         v-model="keyword"
         type="text"
@@ -24,6 +28,27 @@
         <option value="ended">已结束</option>
       </select>
     </div>
+
+    <!-- 移动端顶部操作栏 -->
+    <div class="mobile-action-bar">
+      <input v-model="keyword" placeholder="搜索直播..." @keyup.enter="loadLives" class="mobile-search-input" />
+      <button @click="loadLives" class="mobile-search-btn">🔍</button>
+    </div>
+
+    <!-- 移动端状态筛选 -->
+    <div class="mobile-filter-bar">
+      <select v-model="statusFilter" @change="loadLives" class="mobile-status-select">
+        <option value="all">全部状态</option>
+        <option value="pending">待开始</option>
+        <option value="ongoing">进行中</option>
+        <option value="ended">已结束</option>
+      </select>
+    </div>
+
+    <!-- 移动端浮动创建按钮 -->
+    <button @click="goToNewLive" class="floating-create-btn">
+      <span>+</span>
+    </button>
 
     <!-- 直播列表 -->
     <div class="live-grid">
@@ -90,6 +115,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { liveApi } from '../api';
+import MobileNav from '../components/MobileNav.vue';
 
 const router = useRouter();
 
@@ -452,59 +478,128 @@ onMounted(() => {
   100% { transform: rotate(360deg); }
 }
 
+/* 移动端浮动创建按钮 */
+.floating-create-btn {
+  display: none;
+}
+
+/* 移动端专用元素 - 默认隐藏 */
+.mobile-action-bar,
+.mobile-filter-bar {
+  display: none;
+}
+
 /* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
   .live-list-container {
     padding: 12px;
     overflow-x: hidden;
+    padding-bottom: 70px;
   }
 
   .page-header {
     flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 16px;
+    align-items: center;
   }
 
   .header-left {
-    width: 100%;
+    width: auto;
     gap: 12px;
   }
 
   .page-header h1 {
-    font-size: 22px;
+    font-size: 20px;
   }
 
-  .btn-back, .btn-primary {
+  .btn-back {
     min-height: 44px;
-    padding: 10px 18px;
+    padding: 10px 14px;
     font-size: 15px;
     border-radius: 8px;
   }
 
   .btn-primary {
-    width: 100%;
+    display: none;
   }
 
-  .filter-bar {
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
+  /* 移动端搜索栏 */
+  .mobile-action-bar {
+    display: flex;
+    margin: 8px 12px;
+    gap: 8px;
+    align-items: center;
   }
 
-  .search-input {
-    width: 100%;
+  .mobile-search-input {
+    flex: 1;
+    padding: 10px 12px;
     font-size: 16px;
-    padding: 12px 14px;
-    min-height: 44px;
+    border: 1px solid #d9d9d9;
     border-radius: 8px;
+    min-height: 44px;
+    background: white;
   }
 
-  .status-select {
-    width: 100%;
+  .mobile-search-btn {
     min-height: 44px;
-    padding: 10px 14px;
-    font-size: 15px;
+    min-width: 44px;
+    background: #1890ff;
+    color: white;
+    border: none;
     border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  /* 移动端状态筛选 */
+  .mobile-filter-bar {
+    display: block;
+    margin: 8px 12px;
+  }
+
+  .mobile-status-select {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    min-height: 44px;
+    background: white;
+    appearance: none;
+  }
+
+  /* 隐藏桌面筛选栏 */
+  .filter-bar {
+    display: none;
+  }
+
+  /* 移动端浮动创建按钮 */
+  .floating-create-btn {
+    display: flex;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 56px;
+    height: 56px;
+    background: #1890ff;
+    color: white;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 300;
+    box-shadow: 0 4px 12px rgba(24, 144, 255, 0.4);
+    z-index: 99;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .floating-create-btn:active {
+    transform: scale(0.9);
+    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.3);
   }
 
   .live-grid {
