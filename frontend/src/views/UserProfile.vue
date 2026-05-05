@@ -749,110 +749,259 @@ const formatDate = (dateStr) => {
   color: #999;
 }
 
-/* 移动端适配 */
+/* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
+  .user-profile-container {
+    overflow-x: hidden;
+  }
+
   .header {
-    height: 50px;
-    padding: 0 10px;
+    height: 56px;
+    padding: 0 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
 
   .header h1 {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .back-link {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .profile-card {
-    margin: 10px;
-    padding: 15px;
+    margin: 12px;
+    padding: 20px;
     flex-wrap: wrap;
     text-align: center;
+    border-radius: 12px;
+  }
+
+  .avatar-wrapper {
+    margin: 0 auto;
   }
 
   .avatar, .avatar-img {
-    width: 60px;
-    height: 60px;
-    font-size: 24px;
+    width: 72px;
+    height: 72px;
+    font-size: 28px;
+  }
+
+  .avatar-edit-tip {
+    font-size: 13px;
+    padding: 6px;
   }
 
   .profile-info {
     margin-left: 0;
     width: 100%;
-    margin-top: 10px;
+    margin-top: 16px;
+  }
+
+  .nickname {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+
+  .nickname-row {
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .edit-btn {
+    padding: 6px 14px;
+    font-size: 14px;
+    border-radius: 6px;
+  }
+
+  .username {
+    font-size: 14px;
+  }
+
+  .role-tag {
+    padding: 6px 16px;
+    font-size: 13px;
+    margin-top: 8px;
+    display: inline-block;
+  }
+
+  .points-card {
+    margin: 12px;
+    padding: 16px;
+    flex-wrap: wrap;
+    border-radius: 12px;
+    gap: 16px;
+  }
+
+  .points-item {
+    flex: 1;
+    min-width: 80px;
+  }
+
+  .points-value {
+    font-size: 22px;
+  }
+
+  .points-label {
+    font-size: 13px;
+  }
+
+  .points-link {
+    width: 100%;
+    text-align: center;
+    margin-top: 12px;
+    padding: 10px;
+    font-size: 15px;
+  }
+
+  .stats-card {
+    margin: 12px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .stat-item {
+    width: 33%;
+    padding: 12px 8px;
+  }
+
+  .stat-count {
+    font-size: 26px;
+  }
+
+  .stat-label {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  .tab-bar {
+    margin: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    gap: 8px;
+  }
+
+  .tab-item {
+    flex: 1;
+    text-align: center;
+    padding: 10px 8px;
+    font-size: 14px;
+    border-radius: 8px;
+    min-height: 44px;
+  }
+
+  .content-list {
+    margin: 12px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .tab-content {
+    min-height: 150px;
+  }
+
+  .list-item {
+    padding: 14px;
+    border-radius: 8px;
+  }
+
+  .item-title {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .top-tag, .featured-tag {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+
+  .item-excerpt {
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .item-meta {
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .modal-content {
+    width: 95%;
+    max-width: none;
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  .modal-content h3 {
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+
+  .modal-content input {
+    padding: 14px;
+    font-size: 16px;
+    min-height: 48px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+
+  .modal-actions {
+    gap: 12px;
+  }
+
+  .cancel-btn, .save-btn, .select-btn {
+    padding: 12px 20px;
+    min-height: 44px;
+    font-size: 15px;
+    border-radius: 10px;
+  }
+
+  .avatar-upload-area {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    border-width: 2px;
+  }
+
+  .upload-placeholder p {
+    font-size: 15px;
+  }
+
+  .upload-placeholder .hint {
+    font-size: 13px;
+  }
+}
+
+/* 超小屏幕 */
+@media (max-width: 375px) {
+  .profile-card, .points-card, .stats-card, .tab-bar, .content-list {
+    margin: 8px;
+    padding: 14px;
+  }
+
+  .avatar, .avatar-img {
+    width: 64px;
+    height: 64px;
+    font-size: 26px;
   }
 
   .nickname {
     font-size: 18px;
   }
 
-  .nickname-row {
-    justify-content: center;
-  }
-
-  .points-card {
-    margin: 10px;
-    flex-wrap: wrap;
-  }
-
-  .points-link {
-    width: 100%;
-    text-align: center;
-    margin-top: 10px;
-  }
-
-  .stats-card {
-    margin: 10px;
-    flex-wrap: wrap;
-  }
-
-  .stat-item {
-    width: 33%;
-  }
-
   .stat-count {
-    font-size: 24px;
-  }
-
-  .tab-bar {
-    margin: 10px;
-    flex-wrap: wrap;
+    font-size: 22px;
   }
 
   .tab-item {
-    flex: 1;
-    text-align: center;
-  }
-
-  .content-list {
-    margin: 10px;
-    padding: 10px;
-  }
-
-  .item-title {
-    font-size: 15px;
-  }
-
-  .item-meta {
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 11px;
-  }
-
-  .item-excerpt {
-    max-width: 100%;
     font-size: 13px;
-  }
-
-  .modal-content {
-    width: 95%;
-    max-width: 350px;
-  }
-
-  .avatar-upload-area {
-    width: 120px;
-    height: 120px;
+    padding: 8px 6px;
   }
 }
 </style>

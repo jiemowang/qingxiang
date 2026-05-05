@@ -452,24 +452,33 @@ onMounted(() => {
   100% { transform: rotate(360deg); }
 }
 
-/* 移动端适配 */
+/* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
   .live-list-container {
-    padding: 10px;
+    padding: 12px;
+    overflow-x: hidden;
   }
 
   .page-header {
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
+    margin-bottom: 16px;
   }
 
   .header-left {
     width: 100%;
-    gap: 10px;
+    gap: 12px;
   }
 
   .page-header h1 {
-    font-size: 20px;
+    font-size: 22px;
+  }
+
+  .btn-back, .btn-primary {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 15px;
+    border-radius: 8px;
   }
 
   .btn-primary {
@@ -478,35 +487,150 @@ onMounted(() => {
 
   .filter-bar {
     flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
   }
 
   .search-input {
     width: 100%;
     font-size: 16px;
+    padding: 12px 14px;
+    min-height: 44px;
+    border-radius: 8px;
   }
 
   .status-select {
     width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 15px;
+    border-radius: 8px;
   }
 
   .live-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .live-card {
+    border-radius: 12px;
+    touch-action: manipulation;
+  }
+
+  .live-card:active {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
   }
 
   .live-cover {
-    height: 120px;
+    height: 180px;
+  }
+
+  .placeholder-icon {
+    font-size: 56px;
+  }
+
+  .status-badge {
+    padding: 5px 14px;
+    font-size: 13px;
+    border-radius: 6px;
+    top: 12px;
+    right: 12px;
+  }
+
+  .viewer-badge {
+    top: 12px;
+    left: 12px;
+    padding: 5px 14px;
+    font-size: 13px;
+  }
+
+  .live-info {
+    padding: 14px;
   }
 
   .live-title {
-    font-size: 15px;
+    font-size: 17px;
+    margin-bottom: 10px;
+    line-height: 1.3;
   }
 
   .live-desc {
-    font-size: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .live-meta {
+    font-size: 13px;
+    gap: 8px;
+  }
+
+  .author-avatar {
+    width: 22px;
+    height: 22px;
+  }
+
+  .author-avatar-placeholder {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+  }
+
+  .live-stats {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  .empty-state {
+    padding: 40px;
+    font-size: 16px;
   }
 
   .pagination {
     flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 16px;
+  }
+
+  .pagination button {
+    min-height: 44px;
+    padding: 10px 20px;
+    font-size: 15px;
+    border-radius: 8px;
+  }
+
+  .loading-overlay {
+    padding: 40px;
+  }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* 超小屏幕 */
+@media (max-width: 375px) {
+  .live-list-container {
+    padding: 8px;
+  }
+
+  .page-header h1 {
+    font-size: 20px;
+  }
+
+  .live-cover {
+    height: 160px;
+  }
+
+  .live-title {
+    font-size: 16px;
+  }
+
+  .live-info {
+    padding: 12px;
   }
 }
 </style>

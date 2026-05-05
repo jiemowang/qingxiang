@@ -3,16 +3,17 @@
     <!-- 头部导航 -->
     <header class="header">
       <div class="logo">投票</div>
-      <div class="nav">
+      <div class="nav desktop-nav">
         <router-link to="/" class="nav-link">返回论坛</router-link>
         <router-link to="/knowledge" class="nav-link">知识库</router-link>
       </div>
       <div class="user-info">
-        <router-link to="/profile" class="user-avatar-link">
+        <MobileNav />
+        <router-link to="/profile" class="user-avatar-link desktop-only">
           <img v-if="user?.avatar && user.avatar !== '/default-avatar.png'" :src="user.avatar" class="header-avatar-img" />
           <div v-else class="header-avatar">{{ user?.nickname?.[0] }}</div>
         </router-link>
-        <button @click="logout">退出</button>
+        <button class="desktop-only" @click="logout">退出</button>
       </div>
     </header>
 
@@ -65,6 +66,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { voteApi } from '../api';
 import { userStore } from '../stores/user';
+import MobileNav from '../components/MobileNav.vue';
 
 const router = useRouter();
 const user = computed(() => userStore.state.user);
@@ -356,15 +358,22 @@ const logout = () => {
   cursor: not-allowed;
 }
 
-/* 移动端适配 */
+/* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
+  .vote-list-container {
+    overflow-x: hidden;
+  }
+
   .header {
-    height: 50px;
-    padding: 0 10px;
+    height: 56px;
+    padding: 0 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
 
   .logo {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .nav {
@@ -377,48 +386,132 @@ const logout = () => {
   }
 
   .content {
-    padding: 10px;
+    padding: 12px;
   }
 
   .filter-bar {
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
+    margin-bottom: 16px;
   }
 
   .search-input {
     width: 100%;
     font-size: 16px;
+    padding: 12px 14px;
+    min-height: 44px;
+    border-radius: 8px;
   }
 
   .status-select {
-    width: 48%;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 15px;
+    border-radius: 8px;
   }
 
   .create-btn {
-    width: 48%;
+    width: 100%;
+    min-height: 44px;
     text-align: center;
+    padding: 12px 20px;
+    font-size: 15px;
+    border-radius: 8px;
+  }
+
+  .vote-list {
+    gap: 12px;
   }
 
   .vote-card {
-    padding: 15px;
+    padding: 16px;
+    border-radius: 12px;
+    touch-action: manipulation;
   }
 
-  .vote-title {
-    font-size: 16px;
+  .vote-card:active {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   }
 
   .vote-header {
     flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .vote-title {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+
+  .status-tag {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  .vote-meta {
+    font-size: 14px;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+
+  .vote-stats {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .type-tag, .anon-tag {
+    padding: 4px 12px;
+    font-size: 13px;
+    border-radius: 6px;
+  }
+
+  .votes-count {
+    font-size: 14px;
   }
 
   .voted-badge {
     position: static;
     transform: none;
-    margin-top: 10px;
+    margin-top: 12px;
+    padding: 6px 12px;
+    font-size: 13px;
+    display: inline-block;
   }
 
-  .vote-stats {
+  .pagination {
     flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .pagination button {
+    min-height: 44px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+
+  .loading, .no-votes {
+    padding: 30px;
+    font-size: 15px;
+  }
+}
+
+/* 超小屏幕 */
+@media (max-width: 375px) {
+  .content {
+    padding: 8px;
+  }
+
+  .vote-card {
+    padding: 14px;
+  }
+
+  .vote-title {
+    font-size: 16px;
   }
 }
 </style>

@@ -213,48 +213,130 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* 移动端适配 */
+/* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
+  .login-container {
+    /* 移动端顶部对齐 */
+    align-items: flex-start;
+    padding-top: 40px;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
   .login-box {
-    padding: 20px;
-    margin: 10px;
-    width: 95%;
+    padding: 24px 20px;
+    margin: 16px;
+    width: calc(100% - 32px);
     min-width: auto;
+    max-width: none;
+    border-radius: 16px;
   }
 
   h1 {
-    font-size: 24px;
+    font-size: 26px;
+    margin-bottom: 8px;
   }
 
   .subtitle {
-    font-size: 14px;
+    font-size: 15px;
+    margin-bottom: 24px;
+  }
+
+  .user-list {
+    gap: 12px;
   }
 
   .user-item {
-    padding: 10px 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    /* 触摸优化 */
+    min-height: 56px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(102, 126, 234, 0.1);
+  }
+
+  .user-item:active {
+    background: #f0f4ff;
+    border-color: #667eea;
   }
 
   .avatar, .avatar-img {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+
+  .info {
+    margin-left: 14px;
   }
 
   .nickname {
-    font-size: 14px;
+    font-size: 16px;
+    font-weight: 500;
   }
 
-  input {
-    padding: 10px;
-    font-size: 16px; /* 防止 iOS 自动缩放 */
+  .role {
+    font-size: 12px;
+    padding: 3px 8px;
   }
 
-  button {
-    padding: 10px 20px;
+  .divider {
+    margin: 24px 0 16px;
   }
 
   .divider::before,
   .divider::after {
-    width: 25%;
+    width: 28%;
+  }
+
+  .divider span {
+    font-size: 13px;
+  }
+
+  .custom-login {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  input {
+    padding: 14px 16px;
+    font-size: 16px;
+    min-height: 48px;
+    border-radius: 12px;
+  }
+
+  button {
+    padding: 14px 24px;
+    min-height: 48px;
+    font-size: 16px;
+    border-radius: 12px;
+    width: 100%;
+  }
+}
+
+/* 超小屏幕 */
+@media (max-width: 375px) {
+  .login-container {
+    padding-top: 20px;
+  }
+
+  .login-box {
+    margin: 12px;
+    padding: 20px 16px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+
+  .user-item {
+    padding: 12px 14px;
+    min-height: 52px;
+  }
+
+  .avatar, .avatar-img {
+    width: 40px;
+    height: 40px;
   }
 }
 </style>

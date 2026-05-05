@@ -542,98 +542,209 @@ const logout = () => {
   cursor: not-allowed;
 }
 
-/* 移动端适配 */
+/* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
+  .home-container {
+    /* 禁止横向滚动 */
+    overflow-x: hidden;
+  }
+
   .header {
-    height: 50px;
-    padding: 0 10px;
+    height: 56px;
+    padding: 0 12px;
+    /* 固定头部 */
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   }
 
   .logo {
-    font-size: 16px;
+    font-size: 18px;
+    font-weight: 600;
   }
 
   .desktop-nav {
     display: none;
   }
 
+  .user-info {
+    gap: 8px;
+  }
+
   .search-bar {
-    margin: 10px;
-    padding: 10px;
+    margin: 12px;
+    padding: 12px;
     flex-wrap: wrap;
+    gap: 8px;
+    border-radius: 12px;
   }
 
   .search-bar input {
-    padding: 8px 12px;
+    width: 100%;
+    padding: 12px 14px;
     font-size: 16px;
+    border-radius: 8px;
+    min-height: 44px;
   }
 
   .search-bar button {
-    padding: 8px 12px;
-    font-size: 14px;
+    padding: 10px 18px;
+    font-size: 15px;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+
+  .search-bar .clear-btn {
+    padding: 10px 14px;
   }
 
   .filter-bar {
-    margin: 10px;
-    padding: 10px;
+    margin: 12px;
+    padding: 12px;
     flex-wrap: wrap;
+    gap: 12px;
+    border-radius: 12px;
   }
 
   .categories {
     width: 100%;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    gap: 8px;
   }
 
   .cat-item {
-    padding: 5px 10px;
-    font-size: 13px;
+    padding: 8px 14px;
+    font-size: 14px;
+    border-radius: 20px;
+    /* 触摸优化 */
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    touch-action: manipulation;
+  }
+
+  .cat-item:active {
+    transform: scale(0.95);
   }
 
   .new-post-btn {
-    padding: 6px 12px;
-    font-size: 14px;
+    padding: 10px 20px;
+    font-size: 15px;
+    border-radius: 8px;
+    min-height: 44px;
   }
 
   .post-list {
-    margin: 10px;
+    margin: 12px;
   }
 
-  .post-item {
-    padding: 10px;
-  }
-
-  .post-avatar, .post-avatar-img {
-    width: 40px;
-    height: 40px;
+  .search-result-info {
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 8px;
     font-size: 14px;
   }
 
+  .post-item {
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    /* 触摸反馈 */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(102, 126, 234, 0.1);
+  }
+
+  .post-item:active {
+    background: #f8f8f8;
+  }
+
+  .post-avatar, .post-avatar-img {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+    border-radius: 50%;
+  }
+
   .post-content {
-    margin-left: 10px;
+    margin-left: 12px;
+  }
+
+  .post-title {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+
+  .top-tag, .featured-tag {
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 4px;
+  }
+
+  .post-meta {
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .post-stats {
+    font-size: 12px;
+    gap: 10px;
+    color: #888;
+  }
+
+  .pagination {
+    padding: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pagination button {
+    padding: 10px 20px;
+    min-height: 44px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+
+  .pagination span {
+    font-size: 14px;
+    padding: 8px;
+  }
+
+  .loading, .empty {
+    padding: 30px;
+    font-size: 15px;
+  }
+}
+
+/* 超小屏幕（iPhone SE 等） */
+@media (max-width: 375px) {
+  .header {
+    height: 52px;
+    padding: 0 8px;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .search-bar, .filter-bar, .post-list {
+    margin: 8px;
+    padding: 10px;
+  }
+
+  .cat-item {
+    padding: 6px 10px;
+    font-size: 13px;
   }
 
   .post-title {
     font-size: 15px;
-  }
-
-  .post-meta {
-    font-size: 12px;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .post-stats {
-    font-size: 11px;
-    gap: 8px;
-  }
-
-  .pagination {
-    padding: 10px;
-    gap: 10px;
-  }
-
-  .pagination button {
-    padding: 6px 12px;
   }
 }
 </style>

@@ -3,18 +3,19 @@
     <!-- 头部导航 -->
     <header class="header">
       <div class="logo">知识库</div>
-      <div class="nav">
+      <div class="nav desktop-nav">
         <router-link to="/knowledge" class="nav-link active">文档列表</router-link>
         <router-link to="/knowledge/favorites" class="nav-link">我的收藏</router-link>
         <router-link v-if="isAdmin" to="/knowledge/categories" class="nav-link">分类管理</router-link>
         <router-link to="/" class="nav-link">返回论坛</router-link>
       </div>
       <div class="user-info">
-        <router-link to="/profile" class="user-avatar-link">
+        <MobileNav />
+        <router-link to="/profile" class="user-avatar-link desktop-only">
           <img v-if="user?.avatar && user.avatar !== '/default-avatar.png'" :src="user.avatar" class="header-avatar-img" />
           <div v-else class="header-avatar">{{ user?.nickname?.[0] }}</div>
         </router-link>
-        <button @click="logout">退出</button>
+        <button class="desktop-only" @click="logout">退出</button>
       </div>
     </header>
 
@@ -133,6 +134,7 @@ import { ref, onMounted, watch, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { knowledgeApi } from '../api';
 import { userStore } from '../stores/user';
+import MobileNav from '../components/MobileNav.vue';
 
 const router = useRouter();
 const user = computed(() => userStore.state.user);
@@ -545,15 +547,22 @@ const logout = () => {
   cursor: not-allowed;
 }
 
-/* 移动端适配 */
+/* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
+  .knowledge-container {
+    overflow-x: hidden;
+  }
+
   .header {
-    height: 50px;
-    padding: 0 10px;
+    height: 56px;
+    padding: 0 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
 
   .logo {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .nav {
@@ -566,46 +575,176 @@ const logout = () => {
   }
 
   .search-bar {
-    margin: 10px;
-    padding: 10px;
+    margin: 12px;
+    padding: 12px;
     flex-wrap: wrap;
+    gap: 10px;
+    border-radius: 12px;
   }
 
   .search-bar input {
     width: 100%;
     font-size: 16px;
+    padding: 12px 14px;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+
+  .search-bar button {
+    padding: 10px 18px;
+    min-height: 44px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+
+  .search-bar .clear-btn {
+    padding: 10px 14px;
   }
 
   .new-doc-btn {
     width: 100%;
     text-align: center;
+    padding: 12px 20px;
+    min-height: 44px;
+    border-radius: 8px;
+    font-size: 15px;
   }
 
   .filter-bar {
-    margin: 10px;
-    padding: 10px;
+    margin: 12px;
+    padding: 12px;
     flex-wrap: wrap;
+    gap: 12px;
+    border-radius: 12px;
   }
 
   .categories {
     width: 100%;
+    gap: 8px;
   }
 
   .cat-item, .child-cat {
-    padding: 5px 10px;
-    font-size: 13px;
+    padding: 8px 14px;
+    font-size: 14px;
+    border-radius: 20px;
+    min-height: 36px;
+    touch-action: manipulation;
+  }
+
+  .sort-select select {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 15px;
+    min-height: 44px;
+    border-radius: 8px;
   }
 
   .tag-bar {
-    margin: 10px;
-    padding: 10px;
+    margin: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    gap: 8px;
+  }
+
+  .tag-label {
+    font-size: 14px;
+  }
+
+  .tag-item {
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 16px;
   }
 
   .doc-list {
-    margin: 10px;
+    margin: 12px;
+  }
+
+  .search-result-info {
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
   }
 
   .doc-item {
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    touch-action: manipulation;
+  }
+
+  .doc-item:active {
+    background: #f0f8f5;
+  }
+
+  .doc-title {
+    font-size: 16px;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+
+  .pinned-tag {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+
+  .doc-meta {
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .category-name {
+    font-size: 14px;
+  }
+
+  .doc-tags {
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .doc-tag {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 12px;
+  }
+
+  .doc-stats {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .pagination {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .pagination button {
+    padding: 10px 20px;
+    min-height: 44px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+
+  .loading, .empty {
+    padding: 30px;
+    font-size: 15px;
+  }
+}
+
+/* 超小屏幕 */
+@media (max-width: 375px) {
+  .header {
+    height: 52px;
+    padding: 0 10px;
+  }
+
+  .search-bar, .filter-bar, .tag-bar, .doc-list {
+    margin: 8px;
     padding: 10px;
   }
 
@@ -613,16 +752,9 @@ const logout = () => {
     font-size: 15px;
   }
 
-  .doc-meta {
-    font-size: 12px;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .doc-stats {
-    font-size: 11px;
-    flex-wrap: wrap;
-    gap: 8px;
+  .cat-item, .child-cat {
+    padding: 6px 10px;
+    font-size: 13px;
   }
 }
 </style>

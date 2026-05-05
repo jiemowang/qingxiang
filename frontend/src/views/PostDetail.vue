@@ -1218,113 +1218,247 @@ const highlightCommentFromUrl = () => {
   margin: 2em 0;
 }
 
-/* 移动端适配 */
+/* 移动端适配 - 全面优化 */
 @media (max-width: 768px) {
+  .post-detail-container {
+    overflow-x: hidden;
+  }
+
   .header {
-    height: 50px;
-    padding: 0 10px;
+    height: 56px;
+    padding: 0 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
 
   .back-link {
-    font-size: 14px;
+    font-size: 15px;
+    font-weight: 500;
   }
 
   .post-box {
-    margin: 10px;
-    padding: 15px;
+    margin: 12px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .post-header {
+    margin-bottom: 16px;
   }
 
   .post-avatar, .post-avatar-img {
-    width: 45px;
-    height: 45px;
-    font-size: 18px;
+    width: 48px;
+    height: 48px;
+    font-size: 20px;
   }
 
   .post-info {
-    margin-left: 10px;
+    margin-left: 12px;
   }
 
   .post-title {
     font-size: 18px;
+    line-height: 1.4;
+    margin-bottom: 12px;
+  }
+
+  .top-tag, .featured-tag {
+    padding: 3px 8px;
+    font-size: 11px;
   }
 
   .post-meta {
-    font-size: 12px;
+    font-size: 13px;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
+  }
+
+  .post-body {
+    padding: 16px 0;
+    line-height: 1.7;
   }
 
   .post-actions {
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
+    padding-top: 16px;
   }
 
   .action-btn {
-    padding: 6px 12px;
-    font-size: 13px;
+    padding: 10px 16px;
+    font-size: 14px;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+
+  .view-count {
+    font-size: 14px;
   }
 
   .admin-actions {
     width: 100%;
-    margin-top: 10px;
-    justify-content: flex-start;
+    margin-top: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .comments-section {
-    margin: 10px;
-    padding: 15px;
+    margin: 12px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .comments-section h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+
+  .comment-form {
+    gap: 12px;
+  }
+
+  .reply-tip {
+    padding: 10px 14px;
+    font-size: 14px;
+    border-radius: 8px;
   }
 
   .comment-form textarea {
     font-size: 16px;
+    min-height: 80px;
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .comment-options {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .comment-form > button {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
   }
 
   .comment-item {
-    padding: 10px 0;
+    padding: 12px 0;
   }
 
   .comment-avatar, .comment-avatar-img {
-    width: 35px;
-    height: 35px;
-    font-size: 14px;
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
   }
 
   .comment-content {
-    margin-left: 8px;
+    margin-left: 10px;
   }
 
   .comment-header {
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
+    margin-bottom: 8px;
   }
 
   .comment-author {
-    font-size: 14px;
+    font-size: 15px;
+  }
+
+  .comment-time {
+    font-size: 13px;
+  }
+
+  .comment-text {
+    font-size: 15px;
+    line-height: 1.6;
   }
 
   .comment-actions {
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .like-btn, .reply-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    min-height: 32px;
   }
 
   .reply-list {
-    margin-top: 10px;
-    padding-left: 5px;
+    margin-top: 12px;
+    padding-left: 8px;
+    border-left-width: 3px;
   }
 
   .reply-item {
-    padding: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
   }
 
   .reply-avatar, .reply-avatar-img {
-    width: 25px;
-    height: 25px;
-    font-size: 12px;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .reply-content {
+    margin-left: 10px;
+  }
+
+  .reply-header {
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .reply-text {
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   :deep(.post-body img) {
     max-width: 100%;
-    max-height: 250px;
+    max-height: 300px;
+    border-radius: 10px;
+  }
+
+  :deep(.post-body h2) {
+    font-size: 1.3em;
+  }
+
+  :deep(.post-body h3) {
+    font-size: 1.15em;
+  }
+
+  :deep(.comment-img), :deep(.reply-text img) {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 8px;
+  }
+}
+
+/* 超小屏幕 */
+@media (max-width: 375px) {
+  .header {
+    height: 52px;
+    padding: 0 10px;
+  }
+
+  .post-box, .comments-section {
+    margin: 8px;
+    padding: 12px;
+  }
+
+  .post-title {
+    font-size: 16px;
+  }
+
+  .comment-avatar, .comment-avatar-img {
+    width: 36px;
+    height: 36px;
   }
 }
 </style>
