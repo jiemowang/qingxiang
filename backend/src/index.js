@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
+const http = require('http');
 const { initDatabase } = require('./database');
 
 // 导入路由
@@ -19,8 +20,12 @@ const reportsRoutes = require('./routes/reports');
 const attachmentsRoutes = require('./routes/attachments');
 const pointsRoutes = require('./routes/points');
 const statsRoutes = require('./routes/stats');
+const knowledgeRoutes = require('./routes/knowledge');
+const votesRoutes = require('./routes/votes');
+const livesRoutes = require('./routes/lives');
 
 const app = express();
+const server = http.createServer(app);
 const PORT = 3001;
 
 // 中间件
@@ -53,6 +58,9 @@ app.use('/api/reports', reportsRoutes);
 app.use('/api/attachments', attachmentsRoutes);
 app.use('/api/points', pointsRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/knowledge', knowledgeRoutes);
+app.use('/api/votes', votesRoutes);
+app.use('/api/lives', livesRoutes);
 
 // 健康检查
 app.get('/api/health', (req, res) => {
@@ -69,9 +77,14 @@ app.use((err, req, res, next) => {
 async function startServer() {
   await initDatabase();
 
-  app.listen(PORT, () => {
+  // 初始化 Socket.io
+  const { initSocket } = require('./socket');
+  const io = initSocket(server);
+
+  server.listen(PORT, () => {
     console.log(`🚀 论坛后端服务已启动: http://localhost:${PORT}`);
     console.log(`📝 API健康检查: http://localhost:${PORT}/api/health`);
+    console.log(`🔌 WebSocket服务已启动`);
   });
 }
 

@@ -108,6 +108,111 @@ const routes = [
     name: 'Stats',
     component: () => import('../views/Stats.vue'),
     meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/broadcast',
+    name: 'AdminBroadcast',
+    component: () => import('../views/AdminBroadcast.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/notification-settings',
+    name: 'NotificationSettings',
+    component: () => import('../views/NotificationSettings.vue'),
+    meta: { requiresAuth: true }
+  },
+  // ====== 知识库路由 ======
+  {
+    path: '/knowledge',
+    name: 'KnowledgeList',
+    component: () => import('../views/KnowledgeList.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/knowledge/:id',
+    name: 'KnowledgeDetail',
+    component: () => import('../views/KnowledgeDetail.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/knowledge/new',
+    name: 'NewKnowledge',
+    component: () => import('../views/NewKnowledge.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/knowledge/edit/:id',
+    name: 'EditKnowledge',
+    component: () => import('../views/EditKnowledge.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/knowledge/categories',
+    name: 'KnowledgeCategories',
+    component: () => import('../views/KnowledgeCategories.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/knowledge/favorites',
+    name: 'KnowledgeFavorites',
+    component: () => import('../views/KnowledgeFavorites.vue'),
+    meta: { requiresAuth: true }
+  },
+  // ====== 投票路由 ======
+  {
+    path: '/votes',
+    name: 'VoteList',
+    component: () => import('../views/VoteList.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/votes/new',
+    name: 'NewVote',
+    component: () => import('../views/NewVote.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/votes/:id',
+    name: 'VoteDetail',
+    component: () => import('../views/VoteDetail.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/votes/edit/:id',
+    name: 'EditVote',
+    component: () => import('../views/EditVote.vue'),
+    meta: { requiresAuth: true }
+  },
+  // ====== 直播路由 ======
+  {
+    path: '/lives',
+    name: 'LiveList',
+    component: () => import('../views/LiveList.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/lives/new',
+    name: 'NewLive',
+    component: () => import('../views/NewLive.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/lives/:id',
+    name: 'LiveDetail',
+    component: () => import('../views/LiveDetail.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/lives/edit/:id',
+    name: 'EditLive',
+    component: () => import('../views/EditLive.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/lives/:id/stats',
+    name: 'LiveStats',
+    component: () => import('../views/LiveStats.vue'),
+    meta: { requiresAuth: true }
   }
 ];
 

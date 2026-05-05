@@ -172,8 +172,9 @@ function createTables() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL,
       type TEXT NOT NULL,
+      title TEXT,
       content TEXT NOT NULL,
-      post_id INTEGER NOT NULL,
+      post_id INTEGER,
       comment_id INTEGER,
       trigger_user_id INTEGER,
       trigger_comment_content TEXT,
@@ -183,6 +184,44 @@ function createTables() {
       FOREIGN KEY (post_id) REFERENCES posts(id),
       FOREIGN KEY (comment_id) REFERENCES comments(id),
       FOREIGN KEY (trigger_user_id) REFERENCES users(id)
+    )
+  `);
+
+  // notifications表添加title字段
+  try {
+    db.run(`ALTER TABLE notifications ADD COLUMN title TEXT`);
+  } catch (e) {}
+  // 修改post_id允许NULL（系统通知没有关联帖子）
+  try {
+    db.run(`ALTER TABLE notifications MODIFY post_id INTEGER`);
+  } catch (e) {}
+
+  // 创建通知设置表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS notification_settings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL UNIQUE,
+      enable_mention INTEGER DEFAULT 1,
+      enable_reply INTEGER DEFAULT 1,
+      enable_like INTEGER DEFAULT 1,
+      enable_system INTEGER DEFAULT 1,
+      enable_sentiment INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 创建舆情预警阈值表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS sentiment_thresholds (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type TEXT NOT NULL UNIQUE,
+      threshold INTEGER NOT NULL,
+      is_enabled INTEGER DEFAULT 1,
+      notify_admin INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
@@ -328,6 +367,285 @@ function createTables() {
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // ====== 新增表: 知识库模块 ======
+  // 文档分类表（支持多级）
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_categories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      parent_id INTEGER DEFAULT NULL,
+      description TEXT,
+      sort_order INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      deleted_at DATETIME DEFAULT NULL,
+      FOREIGN KEY (parent_id) REFERENCES knowledge_categories(id)
+    )
+  `);
+
+  // 文档表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_docs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      category_id INTEGER NOT NULL,
+      author_id INTEGER NOT NULL,
+      version INTEGER DEFAULT 1,
+      status TEXT DEFAULT 'published',
+      view_count INTEGER DEFAULT 0,
+      like_count INTEGER DEFAULT 0,
+      permission_type TEXT DEFAULT 'public',
+      is_pinned INTEGER DEFAULT 0,
+      tags TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      deleted_at DATETIME DEFAULT NULL,
+      FOREIGN KEY (category_id) REFERENCES knowledge_categories(id),
+      FOREIGN KEY (author_id) REFERENCES users(id)
+    )
+  `);
+
+  // 文档版本历史
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      doc_id INTEGER NOT NULL,
+      version INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      author_id INTEGER NOT NULL,
+      change_summary TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (doc_id) REFERENCES knowledge_docs(id) ON DELETE CASCADE,
+      FOREIGN KEY (author_id) REFERENCES users(id)
+    )
+  `);
+
+  // 文档权限（细粒度）
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_permissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      doc_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      permission_type TEXT NOT NULL DEFAULT 'read',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (doc_id) REFERENCES knowledge_docs(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      UNIQUE(doc_id, user_id)
+    )
+  `);
+
+  // 文档标签
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_tags (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // 文档-标签关联
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_doc_tags (
+      doc_id INTEGER NOT NULL,
+      tag_id INTEGER NOT NULL,
+      PRIMARY KEY (doc_id, tag_id),
+      FOREIGN KEY (doc_id) REFERENCES knowledge_docs(id) ON DELETE CASCADE,
+      FOREIGN KEY (tag_id) REFERENCES knowledge_tags(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 文档收藏
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_favorites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      doc_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (doc_id) REFERENCES knowledge_docs(id) ON DELETE CASCADE,
+      UNIQUE(user_id, doc_id)
+    )
+  `);
+
+  // 文档评论
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      doc_id INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      author_id INTEGER NOT NULL,
+      parent_id INTEGER DEFAULT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      deleted_at DATETIME DEFAULT NULL,
+      FOREIGN KEY (doc_id) REFERENCES knowledge_docs(id) ON DELETE CASCADE,
+      FOREIGN KEY (author_id) REFERENCES users(id),
+      FOREIGN KEY (parent_id) REFERENCES knowledge_comments(id)
+    )
+  `);
+
+  // 文档点赞
+  db.run(`
+    CREATE TABLE IF NOT EXISTS knowledge_likes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      doc_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (doc_id) REFERENCES knowledge_docs(id) ON DELETE CASCADE,
+      UNIQUE(user_id, doc_id)
+    )
+  `);
+
+  // ====== 新增表: 投票问卷模块 ======
+  // 投票主表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS votes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT,
+      vote_type TEXT DEFAULT 'single',
+      max_choices INTEGER DEFAULT 1,
+      is_anonymous INTEGER DEFAULT 0,
+      allow_change INTEGER DEFAULT 0,
+      deadline DATETIME,
+      is_closed INTEGER DEFAULT 0,
+      author_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      updated_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      deleted_at DATETIME DEFAULT NULL,
+      FOREIGN KEY (author_id) REFERENCES users(id)
+    )
+  `);
+
+  // 投票选项表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS vote_options (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vote_id INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      sort_order INTEGER DEFAULT 0,
+      vote_count INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (vote_id) REFERENCES votes(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 投票记录表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS vote_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vote_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      option_ids TEXT NOT NULL,
+      created_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      updated_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (vote_id) REFERENCES votes(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  // 投票索引
+  db.run(`CREATE INDEX IF NOT EXISTS idx_votes_author ON votes(author_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_votes_deadline ON votes(deadline)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_votes_deleted ON votes(deleted_at)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_options_vote ON vote_options(vote_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_records_vote ON vote_records(vote_id)`);
+  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_vote_user ON vote_records(vote_id, user_id)`);
+
+  // ====== 新增表: 直播模块 ======
+  // 直播主表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS lives (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT,
+      start_time DATETIME NOT NULL,
+      end_time DATETIME,
+      cover_url TEXT,
+      status TEXT DEFAULT 'pending',
+      permission_type TEXT DEFAULT 'public',
+      stream_url TEXT,
+      push_url TEXT,
+      has_recording INTEGER DEFAULT 0,
+      recording_url TEXT,
+      author_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      updated_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      deleted_at DATETIME DEFAULT NULL,
+      FOREIGN KEY (author_id) REFERENCES users(id)
+    )
+  `);
+
+  // 直播预约表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS live_reservations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      live_id INTEGER NOT NULL,
+      reminded INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (live_id) REFERENCES lives(id),
+      UNIQUE(user_id, live_id)
+    )
+  `);
+
+  // 直播聊天消息表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS live_chats (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      live_id INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      user_name TEXT,
+      user_avatar TEXT,
+      created_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (live_id) REFERENCES lives(id)
+    )
+  `);
+
+  // 直播统计表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS live_stats (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      live_id INTEGER NOT NULL UNIQUE,
+      peak_viewers INTEGER DEFAULT 0,
+      total_viewers INTEGER DEFAULT 0,
+      total_view_time INTEGER DEFAULT 0,
+      avg_duration REAL DEFAULT 0,
+      updated_at DATETIME DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (live_id) REFERENCES lives(id)
+    )
+  `);
+
+  // 直播观看记录表
+  db.run(`
+    CREATE TABLE IF NOT EXISTS live_view_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      live_id INTEGER NOT NULL,
+      join_time DATETIME NOT NULL,
+      leave_time DATETIME,
+      duration INTEGER,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (live_id) REFERENCES lives(id)
+    )
+  `);
+
+  // 直播索引
+  db.run(`CREATE INDEX IF NOT EXISTS idx_lives_status ON lives(status)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_lives_start_time ON lives(start_time)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_lives_author ON lives(author_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_lives_deleted ON lives(deleted_at)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_reservations_live ON live_reservations(live_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_reservations_reminded ON live_reservations(reminded, live_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_chats_live_time ON live_chats(live_id, created_at DESC)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_view_logs_live ON live_view_logs(live_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_view_logs_leave ON live_view_logs(leave_time)`);
 }
 
 function insertDefaultData() {
@@ -426,6 +744,19 @@ function insertDefaultData() {
     });
   }
 
+  // 默认舆情预警阈值（检查是否已有）
+  const thresholdCount = db.exec('SELECT COUNT(*) as count FROM sentiment_thresholds');
+  if (thresholdCount[0]?.values[0]?.[0] === 0) {
+    const thresholds = [
+      ['view_count', 1000, 1, 1],  // 浏览数超过1000预警
+      ['comment_count', 50, 1, 1], // 评论数超过50预警
+      ['like_count', 100, 1, 1]    // 点赞数超过100预警
+    ];
+    thresholds.forEach(t => {
+      runWithParams('INSERT INTO sentiment_thresholds (type, threshold, is_enabled, notify_admin) VALUES (?, ?, ?, ?)', t);
+    });
+  }
+
   // 为所有用户创建积分账户
   const userIds = all('SELECT id FROM users');
   userIds.forEach(u => {
@@ -434,6 +765,37 @@ function insertDefaultData() {
       runWithParams('INSERT INTO points_accounts (user_id, total_points, level) VALUES (?, 0, 1)', [u.id]);
     }
   });
+
+  // ====== 知识库默认数据 ======
+  // 默认知识分类（检查是否已有）
+  const kcCount = db.exec('SELECT COUNT(*) as count FROM knowledge_categories');
+  if (kcCount[0]?.values[0]?.[0] === 0) {
+    const knowledgeCategories = [
+      ['公司制度', null, '公司规章制度文档', 0],
+      ['操作指南', null, '各类操作指南和教程', 1],
+      ['技术文档', null, '技术规范和开发文档', 2],
+      ['产品资料', null, '产品介绍和使用说明', 3],
+      ['会议纪要', null, '各类会议记录', 4]
+    ];
+    knowledgeCategories.forEach(c => {
+      runWithParams('INSERT INTO knowledge_categories (name, parent_id, description, sort_order) VALUES (?, ?, ?, ?)', c);
+    });
+  }
+
+  // 默认知识标签（检查是否已有）
+  const ktCount = db.exec('SELECT COUNT(*) as count FROM knowledge_tags');
+  if (ktCount[0]?.values[0]?.[0] === 0) {
+    const knowledgeTags = [
+      ['入门指南'],
+      ['高级教程'],
+      ['常见问题'],
+      ['最佳实践'],
+      ['案例分享']
+    ];
+    knowledgeTags.forEach(t => {
+      runWithParams('INSERT INTO knowledge_tags (name) VALUES (?)', t);
+    });
+  }
 
   console.log('✅ 默认数据已初始化');
 }
@@ -523,7 +885,8 @@ module.exports = {
     exec: (sql) => {
       db.exec(sql);
       saveDatabase();
-    }
+    },
+    get _db() { return db; }  // getter 确保获取初始化后的 db
   },
   saveDatabase,
   checkSensitiveWords
