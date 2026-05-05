@@ -11,7 +11,8 @@
     <!-- 帖子详情 -->
     <div class="post-box" v-if="post">
       <div class="post-header">
-        <div class="post-avatar">{{ post.author_name[0] }}</div>
+        <img v-if="post.author_avatar && post.author_avatar !== '/default-avatar.png'" :src="post.author_avatar" class="post-avatar-img" />
+        <div v-else class="post-avatar">{{ post.author_name[0] }}</div>
         <div class="post-info">
           <h1 class="post-title">
             <span v-if="post.is_top" class="top-tag">置顶</span>
@@ -26,7 +27,7 @@
         </div>
       </div>
 
-      <div class="post-body" v-html="formatContent(post.content)"></div>
+      <div class="post-body" v-html="formatContent(post.content)" @click="handleImageClick"></div>
 
       <div class="post-actions">
         <button
@@ -44,6 +45,11 @@
         <button class="action-btn share-btn" @click="sharePost">
           分享
         </button>
+        <ReportButton
+          v-if="post.author_id !== user?.id"
+          target-type="post"
+          :target-id="post.id"
+        />
         <span class="view-count">浏览 {{ post.view_count }}</span>
         <span v-if="shareSuccess" class="share-tip">链接已复制</span>
 
@@ -80,10 +86,21 @@
             <input type="checkbox" v-model="isAnonymousComment" />
             <span>匿名评论</span>
           </label>
+          <button class="upload-img-btn" @click="triggerCommentImageUpload" :disabled="uploadingCommentImage">
+            {{ uploadingCommentImage ? '上传中...' : '添加图片' }}
+          </button>
         </div>
-        <button @click="submitComment" :disabled="!newComment.trim()">
+        <!-- 评论图片预览 -->
+        <div v-if="commentImages.length > 0" class="comment-images-preview">
+          <div v-for="(img, index) in commentImages" :key="index" class="preview-item">
+            <img :src="img.url" :alt="img.name" />
+            <button class="remove-preview-btn" @click="removeCommentImage(index)">×</button>
+          </div>
+        </div>
+        <button @click="submitComment" :disabled="!newComment.trim() && commentImages.length === 0">
           发送
         </button>
+        <input ref="commentImageInput" type="file" accept="image/*" @change="handleCommentImageUpload" style="display: none" />
       </div>
 
       <!-- 评论列表 -->
@@ -96,15 +113,17 @@
         <div
           v-for="comment in rootComments"
           :key="comment.id"
-          class="comment-item"
+          :data-comment-id="comment.id"
+          :class="['comment-item', { highlighted: highlightedCommentId === comment.id }]"
         >
-          <div class="comment-avatar">{{ comment.author_name[0] }}</div>
+          <img v-if="comment.author_avatar && comment.author_avatar !== '/default-avatar.png'" :src="comment.author_avatar" class="comment-avatar-img" />
+          <div v-else class="comment-avatar">{{ comment.author_name[0] }}</div>
           <div class="comment-content">
             <div class="comment-header">
               <span class="comment-author">{{ comment.author_name }}</span>
               <span class="comment-time">{{ formatDate(comment.created_at) }}</span>
             </div>
-            <div class="comment-text" v-html="formatCommentContent(comment.content)"></div>
+            <div class="comment-text" v-html="formatCommentContent(comment.content)" @click="handleImageClick"></div>
             <div class="comment-actions">
               <button
                 :class="['like-btn', { liked: commentLiked(comment.id) }]"
@@ -118,6 +137,11 @@
               >
                 回复
               </button>
+              <ReportButton
+                v-if="comment.author_id !== user?.id"
+                target-type="comment"
+                :target-id="comment.id"
+              />
               <button
                 v-if="canDeleteComment(comment)"
                 @click="deleteComment(comment.id)"
@@ -132,9 +156,11 @@
               <div
                 v-for="reply in comment.replies"
                 :key="reply.id"
-                class="reply-item"
+                :data-comment-id="reply.id"
+                :class="['reply-item', { highlighted: highlightedCommentId === reply.id }]"
               >
-                <div class="reply-avatar">{{ reply.author_name[0] }}</div>
+                <img v-if="reply.author_avatar && reply.author_avatar !== '/default-avatar.png'" :src="reply.author_avatar" class="reply-avatar-img" />
+                <div v-else class="reply-avatar">{{ reply.author_name[0] }}</div>
                 <div class="reply-content">
                   <div class="reply-header">
                     <span class="reply-author">{{ reply.author_name }}</span>
@@ -143,7 +169,7 @@
                     </span>
                     <span class="reply-time">{{ formatDate(reply.created_at) }}</span>
                   </div>
-                  <div class="reply-text" v-html="formatCommentContent(reply.content)"></div>
+                  <div class="reply-text" v-html="formatCommentContent(reply.content)" @click="handleImageClick"></div>
                   <div class="reply-actions">
                     <button
                       :class="['like-btn', { liked: commentLiked(reply.id) }]"
@@ -157,6 +183,11 @@
                     >
                       回复
                     </button>
+                    <ReportButton
+                      v-if="reply.author_id !== user?.id"
+                      target-type="comment"
+                      :target-id="reply.id"
+                    />
                     <button
                       v-if="canDeleteComment(reply)"
                       @click="deleteComment(reply.id)"
@@ -172,14 +203,24 @@
         </div>
       </div>
     </div>
+
+    <!-- 图片放大弹窗 -->
+    <ImageLightbox
+      :visible="lightboxVisible"
+      :images="lightboxImages"
+      :initial-index="lightboxInitialIndex"
+      @close="closeLightbox"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { postApi, commentApi, likeApi, favoriteApi } from '../api';
+import { postApi, commentApi, likeApi, favoriteApi, attachmentApi } from '../api';
 import { userStore } from '../stores/user';
+import ReportButton from '../components/ReportButton.vue';
+import ImageLightbox from '../components/ImageLightbox.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -196,6 +237,13 @@ const likedComments = ref(new Set());
 const shareSuccess = ref(false);
 const replyingTo = ref(null);
 const isFavorited = ref(false);
+const highlightedCommentId = ref(null);
+const lightboxVisible = ref(false);
+const lightboxImages = ref([]);
+const lightboxInitialIndex = ref(0);
+const commentImages = ref([]);
+const uploadingCommentImage = ref(false);
+const commentImageInput = ref(null);
 
 const canEdit = computed(() => {
   return isAdmin.value || post.value?.author_id === user.value?.id;
@@ -206,6 +254,8 @@ onMounted(async () => {
   await loadComments();
   await checkLiked();
   await checkFavorited();
+  // 定位到指定评论（从举报跳转）
+  highlightCommentFromUrl();
 });
 
 const loadPost = async () => {
@@ -220,7 +270,7 @@ const loadComments = async () => {
   buildCommentTree();
 };
 
-// 构建评论树形结构
+// 构建评论树形结构 - 扁平化处理，所有回复都归入顶级评论下
 const buildCommentTree = () => {
   const commentMap = {};
   const roots = [];
@@ -230,16 +280,32 @@ const buildCommentTree = () => {
     commentMap[c.id] = { ...c, replies: [] };
   });
 
-  // 构建树形结构
+  // 找出每个评论的顶级父评论
+  const findRootParent = (commentId) => {
+    const comment = commentMap[commentId];
+    if (!comment) return null;
+    if (!comment.parent_id) return commentId; // 自己就是顶级评论
+    return findRootParent(comment.parent_id);
+  };
+
+  // 构建扁平化结构：所有回复都挂到顶级评论下
   comments.value.forEach(c => {
     const node = commentMap[c.id];
-    if (c.parent_id && commentMap[c.parent_id]) {
-      // 是回复，添加到父评论的replies数组
-      commentMap[c.parent_id].replies.push(node);
-    } else {
+    if (!c.parent_id) {
       // 是顶级评论
       roots.push(node);
+    } else {
+      // 是回复，找到顶级父评论，添加到顶级评论的 replies 数组
+      const rootId = findRootParent(c.id);
+      if (rootId && commentMap[rootId]) {
+        commentMap[rootId].replies.push(node);
+      }
     }
+  });
+
+  // 按时间排序 replies
+  roots.forEach(root => {
+    root.replies.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   });
 
   rootComments.value = roots;
@@ -336,20 +402,74 @@ const toggleCommentLike = async (commentId) => {
 const commentLiked = (commentId) => likedComments.value.has(commentId);
 
 const submitComment = async () => {
+  if (!newComment.value.trim() && commentImages.value.length === 0) return;
+
   try {
+    // 构建评论内容（文字 + 图片 HTML）
+    let content = newComment.value;
+    if (commentImages.value.length > 0) {
+      const imagesHtml = commentImages.value.map(img => `<img src="${img.url}" alt="${img.name}">`).join('');
+      content = `<p>${newComment.value}</p>${imagesHtml}`;
+    }
+
     await commentApi.create({
       post_id: parseInt(route.params.id),
-      content: newComment.value,
+      content: content,
       parent_id: replyingTo.value?.id || null,
       is_anonymous: isAnonymousComment.value
     });
     newComment.value = '';
     isAnonymousComment.value = false;
     replyingTo.value = null;
+    commentImages.value = [];
     await loadComments();
   } catch (e) {
     console.error(e);
   }
+};
+
+// 评论图片上传
+const triggerCommentImageUpload = () => {
+  commentImageInput.value?.click();
+};
+
+const handleCommentImageUpload = async (e) => {
+  const files = e.target.files;
+  if (!files || files.length === 0) return;
+
+  uploadingCommentImage.value = true;
+
+  try {
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/')) {
+        alert(`${file.name} 不是图片文件`);
+        continue;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert(`${file.name} 超过 5MB 限制`);
+        continue;
+      }
+
+      const res = await attachmentApi.uploadImage(file, 'comment');
+      if (res.data.success) {
+        commentImages.value.push({
+          id: res.data.data.id,
+          url: res.data.data.url,
+          name: file.name
+        });
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    alert('上传失败');
+  } finally {
+    uploadingCommentImage.value = false;
+    e.target.value = '';
+  }
+};
+
+const removeCommentImage = (index) => {
+  commentImages.value.splice(index, 1);
 };
 
 const startReply = (comment) => {
@@ -363,12 +483,20 @@ const startReply = (comment) => {
 const cancelReply = () => {
   replyingTo.value = null;
   newComment.value = '';
+  commentImages.value = [];
 };
 
 const formatCommentContent = (content) => {
-  // 格式化评论内容，高亮@提及
-  return content
-    .replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
+  // 检查是否是 HTML 内容（包含图片）
+  if (content.includes('<img') || content.includes('<p>')) {
+    // 已经是 HTML，添加 @mention 高亮和图片点击属性
+    let html = content.replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
+    // 给图片添加点击属性
+    html = html.replace(/<img([^>]*)src="([^"]*)"([^>]*)>/g, '<img$1src="$2"$3 data-src="$2" class="clickable-img comment-img">');
+    return html;
+  }
+  // 纯文本，高亮 @提及
+  return content.replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
 };
 
 const deleteComment = async (commentId) => {
@@ -428,8 +556,11 @@ const deletePost = async () => {
 const formatContent = (content) => {
   // Check if content is HTML (from TipTap editor)
   if (content.includes('<p>') || content.includes('<h2>') || content.includes('<img')) {
-    // Content is already HTML, just add @mention highlighting
-    return content.replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
+    // Content is already HTML, add @mention highlighting and make images clickable
+    let html = content.replace(/@([\u4e00-\u9fa5a-zA-Z0-9_]+)/g, '<span class="mention">@$1</span>');
+    // 给图片添加点击属性
+    html = html.replace(/<img([^>]*)src="([^"]*)"([^>]*)>/g, '<img$1src="$2"$3 data-src="$2" class="clickable-img">');
+    return html;
   }
 
   // Legacy markdown content - convert to HTML
@@ -442,9 +573,49 @@ const formatContent = (content) => {
     .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" class="link">$1</a>');
 };
 
+// 图片点击放大处理（帖子 + 评论）
+const handleImageClick = (e) => {
+  if (e.target.classList.contains('clickable-img')) {
+    const src = e.target.dataset.src || e.target.src;
+    // 收集页面上所有可点击图片
+    const images = [];
+    const clickableImgs = document.querySelectorAll('.clickable-img');
+    clickableImgs.forEach(img => {
+      images.push(img.dataset.src || img.src);
+    });
+    const index = images.indexOf(src);
+    lightboxImages.value = images;
+    lightboxInitialIndex.value = index >= 0 ? index : 0;
+    lightboxVisible.value = true;
+  }
+};
+
+const closeLightbox = () => {
+  lightboxVisible.value = false;
+};
+
 const formatDate = (dateStr) => {
   const date = new Date(dateStr);
   return date.toLocaleString();
+};
+
+// 从URL参数定位并高亮评论
+const highlightCommentFromUrl = () => {
+  const commentId = route.query.comment;
+  if (commentId) {
+    highlightedCommentId.value = parseInt(commentId);
+    // 延迟滚动，等待DOM渲染完成
+    setTimeout(() => {
+      const el = document.querySelector(`[data-comment-id="${commentId}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 300);
+    // 5秒后取消高亮
+    setTimeout(() => {
+      highlightedCommentId.value = null;
+    }, 5000);
+  }
 };
 </script>
 
@@ -497,6 +668,13 @@ const formatDate = (dateStr) => {
   justify-content: center;
   font-weight: bold;
   font-size: 24px;
+}
+
+.post-avatar-img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .post-info {
@@ -668,7 +846,65 @@ const formatDate = (dateStr) => {
 .comment-options {
   display: flex;
   align-items: center;
+  gap: 15px;
   margin-top: 8px;
+}
+
+.upload-img-btn {
+  padding: 6px 12px;
+  background: #f0f0f0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.upload-img-btn:hover {
+  background: #e8e8e8;
+}
+
+.upload-img-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.comment-images-preview {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.preview-item {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #e0e0e0;
+}
+
+.preview-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.remove-preview-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  background: #ff4d4f;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .checkbox-label {
@@ -727,6 +963,13 @@ const formatDate = (dateStr) => {
   font-weight: bold;
 }
 
+.comment-avatar-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .comment-content {
   margin-left: 10px;
   flex: 1;
@@ -751,6 +994,21 @@ const formatDate = (dateStr) => {
 .comment-text {
   color: #333;
   line-height: 1.6;
+}
+
+.comment-text :deep(.comment-img),
+.reply-text :deep(.comment-img) {
+  max-width: 300px;
+  max-height: 200px;
+  border-radius: 6px;
+  margin: 8px 0;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.comment-text :deep(.comment-img:hover),
+.reply-text :deep(.comment-img:hover) {
+  transform: scale(1.05);
 }
 
 .comment-actions {
@@ -814,6 +1072,13 @@ const formatDate = (dateStr) => {
   justify-content: center;
   font-weight: bold;
   font-size: 14px;
+}
+
+.reply-avatar-img {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .reply-content {
@@ -931,16 +1196,20 @@ const formatDate = (dateStr) => {
 }
 
 :deep(.post-body img) {
-  max-width: 100%;
+  max-width: 600px;
+  max-height: 400px;
+  width: auto;
   height: auto;
   border-radius: 8px;
   margin: 1em 0;
   cursor: pointer;
-  transition: transform 0.2s;
+  transition: transform 0.2s, box-shadow 0.2s;
+  object-fit: contain;
 }
 
-:deep(.post-body img:hover) {
+:deep(.post-body img.clickable-img:hover) {
   transform: scale(1.02);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 :deep(.post-body hr) {

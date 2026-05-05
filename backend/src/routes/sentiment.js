@@ -2,6 +2,90 @@ const express = require('express');
 const router = express.Router();
 const { db, saveDatabase } = require('../database');
 
+// ====== 舆情阈值管理 ======
+
+// 获取舆情阈值配置
+router.get('/thresholds', (req, res) => {
+  const userId = req.headers['x-user-id'];
+  if (!userId) {
+    return res.status(401).json({ error: '请先登录' });
+  }
+
+  const user = db.get('SELECT role FROM users WHERE id = ?', [parseInt(userId)]);
+  if (!user || user.role !== 'admin') {
+    return res.status(403).json({ error: '无权限访问' });
+  }
+
+  const thresholds = db.all('SELECT * FROM sentiment_thresholds ORDER BY id');
+  res.json({ success: true, data: { thresholds } });
+});
+
+// 更新舆情阈值配置
+router.put('/thresholds/:type', (req, res) => {
+  const userId = req.headers['x-user-id'];
+  if (!userId) {
+    return res.status(401).json({ error: '请先登录' });
+  }
+
+  const user = db.get('SELECT role FROM users WHERE id = ?', [parseInt(userId)]);
+  if (!user || user.role !== 'admin') {
+    return res.status(403).json({ error: '无权限访问' });
+  }
+
+  const type = req.params.type;
+  const { threshold, is_enabled, notify_admin } = req.body;
+
+  db.run(`
+    UPDATE sentiment_thresholds
+    SET threshold = COALESCE(?, threshold),
+        is_enabled = COALESCE(?, is_enabled),
+        notify_admin = COALESCE(?, notify_admin),
+        updated_at = CURRENT_TIMESTAMP
+    WHERE type = ?
+  `, [threshold, is_enabled, notify_admin, type]);
+  saveDatabase();
+
+  res.json({ success: true, message: '阈值配置已更新' });
+});
+
+// 检查舆情帖子是否触发阈值预警
+const checkSentimentThreshold = (postId, viewCount, commentCount, likeCount) => {
+  const thresholds = db.all('SELECT * FROM sentiment_thresholds WHERE is_enabled = 1 AND notify_admin = 1');
+
+  const triggered = [];
+  thresholds.forEach(t => {
+    let value;
+    if (t.type === 'view_count') value = viewCount;
+    else if (t.type === 'comment_count') value = commentCount;
+    else if (t.type === 'like_count') value = likeCount;
+
+    if (value >= t.threshold) {
+      triggered.push({ type: t.type, threshold: t.threshold, value });
+    }
+  });
+
+  // 如果触发阈值，通知所有管理员
+  if (triggered.length > 0) {
+    const admins = db.all('SELECT id FROM users WHERE role = "admin"');
+    const post = db.get('SELECT title FROM posts WHERE id = ?', [postId]);
+
+    admins.forEach(admin => {
+      db.run(`
+        INSERT INTO notifications (user_id, type, title, content, post_id)
+        VALUES (?, 'sentiment_alert', ?, ?, ?)
+      `, [
+        admin.id,
+        '舆情帖子热度预警',
+        `帖子《${post?.title || '未知'}》热度达到阈值：${triggered.map(t => `${t.type}=${t.value}`).join(', ')}`,
+        postId
+      ]);
+    });
+    saveDatabase();
+  }
+
+  return triggered;
+};
+
 // ====== 舆情关键词管理 ======
 
 // 获取舆情关键词列表
@@ -139,7 +223,9 @@ router.get('/posts', (req, res) => {
   }
 
   const posts = db.all(`
-    SELECT sp.*, p.title, p.content,
+    SELECT sp.*, p.title, p.content, p.view_count,
+           (SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count,
+           (SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id) as like_count,
            CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.nickname END as author_name,
            u.id as author_id
     FROM sentiment_posts sp
@@ -149,6 +235,13 @@ router.get('/posts', (req, res) => {
     ORDER BY sp.severity DESC, sp.created_at DESC
     LIMIT ? OFFSET ?
   `, [...params, limit, offset]);
+
+  // 检查阈值预警（仅检查待处理和已确认状态的帖子）
+  posts.forEach(post => {
+    if (post.status === 'pending' || post.status === 'confirmed') {
+      checkSentimentThreshold(post.post_id, post.view_count, post.comment_count, post.like_count);
+    }
+  });
 
   const totalResult = db.get(`
     SELECT COUNT(*) as total FROM sentiment_posts sp WHERE ${whereClause}

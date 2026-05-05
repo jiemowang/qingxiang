@@ -268,22 +268,96 @@ router.get('/export', (req, res) => {
     return res.status(403).json({ error: '无权限访问' });
   }
 
-  // 返回 CSV 格式数据
+  // 获取各项统计数据
   const overview = {
     total_users: db.get('SELECT COUNT(*) as total FROM users')?.total || 0,
     total_posts: db.get('SELECT COUNT(*) as total FROM posts WHERE deleted_at IS NULL')?.total || 0,
-    total_comments: db.get('SELECT COUNT(*) as total FROM comments')?.total || 0
+    total_comments: db.get('SELECT COUNT(*) as total FROM comments')?.total || 0,
+    total_likes: db.get('SELECT COUNT(*) as total FROM likes')?.total || 0
   };
 
-  const csv = `指标,数值
+  const today = new Date().toISOString().split('T')[0];
+  const activeToday = db.get(`
+    SELECT COUNT(DISTINCT author_id) as count FROM posts WHERE DATE(created_at) = ?
+  `, [today])?.count || 0;
+
+  const newPostsToday = db.get(`
+    SELECT COUNT(*) as count FROM posts WHERE DATE(created_at) = ? AND deleted_at IS NULL
+  `, [today])?.count || 0;
+
+  // 热门帖子
+  const popularPosts = db.all(`
+    SELECT p.title, p.view_count,
+           (SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count,
+           (SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id) as like_count
+    FROM posts p
+    WHERE p.deleted_at IS NULL
+    ORDER BY p.view_count DESC
+    LIMIT 10
+  `);
+
+  // 活跃用户
+  const activeUsers = db.all(`
+    SELECT u.nickname,
+           (SELECT COUNT(*) FROM posts WHERE author_id = u.id AND deleted_at IS NULL) as posts_count,
+           (SELECT COUNT(*) FROM comments WHERE author_id = u.id) as comments_count
+    FROM users u
+    ORDER BY posts_count DESC
+    LIMIT 10
+  `);
+
+  // 版块统计
+  const categories = db.all(`
+    SELECT c.name,
+           (SELECT COUNT(*) FROM posts WHERE category_id = c.id AND deleted_at IS NULL) as posts_count
+    FROM categories c
+    ORDER BY posts_count DESC
+  `);
+
+  // 构建 CSV 内容
+  let csv = `论坛数据统计报告
+导出时间,${new Date().toLocaleString('zh-CN')}
+
+=== 核心指标 ===
+指标,数值
 用户总数,${overview.total_users}
 帖子总数,${overview.total_posts}
 评论总数,${overview.total_comments}
+点赞总数,${overview.total_likes}
+今日活跃用户,${activeToday}
+今日新帖,${newPostsToday}
+
+=== 热门帖子 TOP10 ===
+排名,标题,浏览数,评论数,点赞数
 `;
+
+  popularPosts.forEach((p, i) => {
+    csv += `${i + 1},"${p.title}",${p.view_count},${p.comment_count},${p.like_count}\n`;
+  });
+
+  csv += `\n=== 活跃用户 TOP10 ===
+排名,用户名,帖子数,评论数
+`;
+
+  activeUsers.forEach((u, i) => {
+    csv += `${i + 1},${u.nickname},${u.posts_count},${u.comments_count}\n`;
+  });
+
+  csv += `\n=== 版块统计 ===
+版块名称,帖子数
+`;
+
+  categories.forEach(c => {
+    csv += `${c.name},${c.posts_count}\n`;
+  });
+
+  // UTF-8 BOM (EF BB BF) 确保 Excel 正确识别编码
+  const bom = Buffer.from([0xEF, 0xBB, 0xBF]);
+  const csvBuffer = Buffer.concat([bom, Buffer.from(csv, 'utf8')]);
 
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename=stats.csv');
-  res.send(csv);
+  res.send(csvBuffer);
 });
 
 module.exports = router;

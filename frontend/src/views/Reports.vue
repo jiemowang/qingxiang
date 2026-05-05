@@ -47,6 +47,20 @@
           <div class="target-info">
             <span class="type">{{ report.target_type === 'post' ? '帖子' : '评论' }}</span>
             <span class="title">{{ report.target_title }}</span>
+            <router-link
+              :to="report.target_type === 'post' ? `/post/${report.target_id}` : `/post/${report.post_id}?comment=${report.target_id}`"
+              class="view-link"
+              target="_blank"
+            >{{ report.target_type === 'post' ? '查看帖子' : '查看评论' }}</router-link>
+          </div>
+          <div v-if="report.target_type === 'comment' && report.target_content_preview" class="content-preview">
+            评论内容: {{ report.target_content_preview.substring(0, 100) }}{{ report.target_content_preview.length > 100 ? '...' : '' }}
+          </div>
+          <div class="author-info">
+            <span class="label">被举报人:</span>
+            <span class="author-name">
+              {{ report.target_is_anonymous ? '匿名用户' : report.target_author_name || '未知' }}
+            </span>
           </div>
           <div class="report-meta">
             <span class="reason">{{ reasonText(report.reason) }}</span>
@@ -229,6 +243,7 @@ const formatDate = (dateStr) => {
 .target-info {
   display: flex;
   gap: 10px;
+  align-items: center;
   margin-bottom: 10px;
 }
 
@@ -241,6 +256,42 @@ const formatDate = (dateStr) => {
 
 .title {
   font-weight: 500;
+}
+
+.view-link {
+  color: #667eea;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.view-link:hover {
+  text-decoration: underline;
+}
+
+.author-info {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.author-info .label {
+  color: #666;
+}
+
+.author-info .author-name {
+  color: #333;
+  font-weight: 500;
+}
+
+.content-preview {
+  background: #f5f5f5;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .report-meta {

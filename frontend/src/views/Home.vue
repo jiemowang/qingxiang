@@ -5,6 +5,9 @@
       <div class="logo">企业论坛</div>
       <div class="nav">
         <router-link to="/" class="nav-link active">首页</router-link>
+        <router-link to="/knowledge" class="nav-link">知识库</router-link>
+        <router-link to="/votes" class="nav-link">投票</router-link>
+        <router-link to="/lives" class="nav-link">直播</router-link>
         <router-link to="/my-posts" class="nav-link">我的帖子</router-link>
         <router-link to="/favorites" class="nav-link">我的收藏</router-link>
         <router-link to="/points" class="nav-link">积分中心</router-link>
@@ -16,6 +19,7 @@
         <router-link v-if="isAdmin" to="/stats" class="nav-link">数据统计</router-link>
         <router-link v-if="isAdmin" to="/trash" class="nav-link">回收站</router-link>
         <router-link v-if="isAdmin" to="/sensitive" class="nav-link">敏感词</router-link>
+        <router-link v-if="isAdmin" to="/broadcast" class="nav-link">发布公告</router-link>
       </div>
       <div class="user-info">
         <router-link to="/notifications" class="notification-bell">
@@ -24,7 +28,10 @@
             {{ unreadCount > 99 ? '99+' : unreadCount }}
           </span>
         </router-link>
-        <router-link to="/profile" class="user-link">{{ user?.nickname }}</router-link>
+        <router-link to="/profile" class="user-avatar-link">
+          <img v-if="user?.avatar && user.avatar !== '/default-avatar.png'" :src="user.avatar" class="header-avatar-img" />
+          <div v-else class="header-avatar">{{ user?.nickname?.[0] }}</div>
+        </router-link>
         <button @click="logout">退出</button>
       </div>
     </header>
@@ -78,7 +85,8 @@
         class="post-item"
         @click="goToPost(post.id)"
       >
-        <div class="post-avatar">{{ post.author_name[0] }}</div>
+        <img v-if="post.author_avatar && post.author_avatar !== '/default-avatar.png'" :src="post.author_avatar" class="post-avatar-img" />
+        <div v-else class="post-avatar">{{ post.author_name[0] }}</div>
         <div class="post-content">
           <div class="post-title">
             <span v-if="post.is_top" class="top-tag">置顶</span>
@@ -310,6 +318,42 @@ const logout = () => {
   text-align: center;
 }
 
+.user-avatar-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.header-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #667eea;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 14px;
+  transition: transform 0.2s;
+}
+
+.header-avatar:hover {
+  transform: scale(1.1);
+}
+
+.header-avatar-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+
+.header-avatar-img:hover {
+  transform: scale(1.1);
+}
+
 .user-link {
   color: #333;
   text-decoration: none;
@@ -419,6 +463,13 @@ const logout = () => {
   justify-content: center;
   font-weight: bold;
   font-size: 18px;
+}
+
+.post-avatar-img {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .post-content {

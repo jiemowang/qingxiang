@@ -152,12 +152,11 @@ const goToPost = (id) => {
 const exportData = async () => {
   try {
     const res = await statsApi.export();
-    // 下载CSV
-    const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    // res.data 已经是 Blob（因为 responseType: 'blob'）
+    const url = URL.createObjectURL(res.data);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'stats.csv';
+    a.download = `stats_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   } catch (e) {

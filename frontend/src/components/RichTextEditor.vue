@@ -8,6 +8,9 @@
       <button @click="editor.chain().focus().toggleItalic().run()" :class="{ 'is-active': editor.isActive('italic') }" title="斜体">
         <em>I</em>
       </button>
+      <button @click="editor.chain().focus().toggleStrike().run()" :class="{ 'is-active': editor.isActive('strike') }" title="删除线">
+        <span style="text-decoration: line-through">S</span>
+      </button>
       <button @click="editor.chain().focus().toggleHeading({ level: 2 }).run()" :class="{ 'is-active': editor.isActive('heading', { level: 2 }) }" title="标题">
         H2
       </button>
@@ -38,10 +41,23 @@
       <button @click="editor.chain().focus().horizontalRule().run()" title="分割线">
         <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 11h18v2H3z"/></svg>
       </button>
+      <button @click="showAttachmentUploader = true" title="插入附件">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></svg>
+      </button>
+      <span class="toolbar-divider"></span>
+      <button @click="togglePreview" :class="{ 'is-active': isPreviewMode }" title="预览模式">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
     </div>
 
-    <!-- Editor Content -->
-    <EditorContent :editor="editor" class="editor-content" />
+    <!-- Editor Content or Preview -->
+    <div v-if="!isPreviewMode">
+      <EditorContent :editor="editor" class="editor-content" />
+    </div>
+    <div v-else class="preview-content">
+      <div class="preview-label">预览效果</div>
+      <div class="preview-body" v-html="previewHtml"></div>
+    </div>
 
     <!-- Image Uploader Modal -->
     <div v-if="showImageUploader" class="image-modal" @click.self="showImageUploader = false">
@@ -51,31 +67,51 @@
         <button class="close-modal-btn" @click="showImageUploader = false">关闭</button>
       </div>
     </div>
+
+    <!-- Attachment Uploader Modal -->
+    <div v-if="showAttachmentUploader" class="image-modal" @click.self="showAttachmentUploader = false">
+      <div class="image-modal-content">
+        <h3>插入附件</h3>
+        <AttachmentUploader @insert="handleInsertAttachment" />
+        <button class="close-modal-btn" @click="showAttachmentUploader = false">关闭</button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onBeforeUnmount, defineProps, defineEmits } from 'vue';
+import { ref, watch, onBeforeUnmount, computed, defineProps, defineEmits } from 'vue';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import ImageUploader from './ImageUploader.vue';
+import AttachmentUploader from './AttachmentUploader.vue';
 
 const props = defineProps({
-  content: {
+  modelValue: {
     type: String,
     default: ''
   }
 });
 
-const emit = defineEmits(['update:content']);
+const emit = defineEmits(['update:modelValue']);
 
 const showImageUploader = ref(false);
+const showAttachmentUploader = ref(false);
+const isPreviewMode = ref(false);
+
+const previewHtml = computed(() => {
+  return editor.value?.getHTML() || '';
+});
+
+const togglePreview = () => {
+  isPreviewMode.value = !isPreviewMode.value;
+};
 
 const editor = useEditor({
-  content: props.content,
+  content: props.modelValue,
   extensions: [
     StarterKit,
     Image.configure({
@@ -86,16 +122,16 @@ const editor = useEditor({
       openOnClick: false,
     }),
     Placeholder.configure({
-      placeholder: '请输入内容，支持富文本格式...',
+      placeholder: '请输入内容，支持富文本格式。也可直接输入 Markdown 语法...',
     }),
   ],
   onUpdate: ({ editor }) => {
-    emit('update:content', editor.getHTML());
+    emit('update:modelValue', editor.getHTML());
   },
 });
 
 // Watch for external content changes
-watch(() => props.content, (val) => {
+watch(() => props.modelValue, (val) => {
   if (editor.value && editor.value.getHTML() !== val) {
     editor.value.commands.setContent(val, false);
   }
@@ -124,6 +160,13 @@ const setLink = () => {
 const handleInsertImage = (img) => {
   editor.value.chain().focus().setImage({ src: img.url }).run();
   showImageUploader.value = false;
+};
+
+const handleInsertAttachment = (attachment) => {
+  // Insert attachment as a link
+  const linkHtml = `<a href="${attachment.url}" class="attachment-link" download="${attachment.filename}">📎 ${attachment.filename}</a>`;
+  editor.value.chain().focus().insertContent(linkHtml).run();
+  showAttachmentUploader.value = false;
 };
 </script>
 
@@ -278,5 +321,97 @@ const handleInsertImage = (img) => {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: #ddd;
+  margin: 0 8px;
+}
+
+.preview-content {
+  min-height: 200px;
+  padding: 15px;
+  background: #fffef5;
+  border-top: 2px solid #667eea;
+}
+
+.preview-label {
+  font-size: 12px;
+  color: #667eea;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+.preview-body {
+  line-height: 1.6;
+}
+
+.preview-body :deep(h2) {
+  font-size: 1.5em;
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+}
+
+.preview-body :deep(h3) {
+  font-size: 1.25em;
+  margin: 0.8em 0 0.4em;
+  font-weight: bold;
+}
+
+.preview-body :deep(ul),
+.preview-body :deep(ol) {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+
+.preview-body :deep(blockquote) {
+  border-left: 3px solid #667eea;
+  padding-left: 1em;
+  margin: 1em 0;
+  color: #666;
+  background: #f5f5f5;
+}
+
+.preview-body :deep(pre) {
+  background: #f5f5f5;
+  padding: 1em;
+  border-radius: 4px;
+  overflow-x: auto;
+}
+
+.preview-body :deep(code) {
+  background: #f5f5f5;
+  padding: 2px 4px;
+  border-radius: 2px;
+  font-family: monospace;
+}
+
+.preview-body :deep(a) {
+  color: #667eea;
+  text-decoration: underline;
+}
+
+.preview-body :deep(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  margin: 1em 0;
+}
+
+.preview-body :deep(.attachment-link) {
+  display: inline-block;
+  padding: 8px 16px;
+  background: #f0f0f0;
+  border-radius: 4px;
+  color: #333;
+  text-decoration: none;
+  margin: 0.5em 0;
+}
+
+.preview-body :deep(.attachment-link:hover) {
+  background: #667eea;
+  color: white;
 }
 </style>

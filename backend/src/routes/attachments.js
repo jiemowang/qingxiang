@@ -26,12 +26,10 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
-// Multer 配置
+// Multer 配置 - 先上传到临时目录，后续处理中移动
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const relatedType = req.body.related_type || 'temp';
-    const relatedId = req.body.related_id || 'temp';
-    const dir = path.join(UPLOAD_DIR, relatedType, String(relatedId));
+    const dir = path.join(UPLOAD_DIR, 'pending');
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
@@ -66,6 +64,8 @@ const upload = multer({
 router.post('/images', upload.single('file'), (req, res) => {
   const userId = req.headers['x-user-id'];
   if (!userId) {
+    // 删除已上传的临时文件
+    if (req.file) fs.unlinkSync(req.file.path);
     return res.status(401).json({ error: '请先登录' });
   }
 
@@ -87,10 +87,19 @@ router.post('/images', upload.single('file'), (req, res) => {
   const relatedType = req.body.related_type || 'post';
   const relatedId = parseInt(req.body.related_id) || 0;
 
-  // 保存到数据库
-  const storedName = path.basename(req.file.filename);
+  // 移动文件到正确目录
+  const targetDir = path.join(UPLOAD_DIR, relatedType, String(relatedId || 'temp'));
+  if (!fs.existsSync(targetDir)) {
+    fs.mkdirSync(targetDir, { recursive: true });
+  }
+
+  const storedName = req.file.filename;
+  const targetPath = path.join(targetDir, storedName);
+  fs.renameSync(req.file.path, targetPath);
+
   const relativePath = `/uploads/${relatedType}/${relatedId || 'temp'}/${storedName}`;
 
+  // 保存到数据库
   db.run(`
     INSERT INTO attachments (filename, stored_name, filepath, filetype, mimetype, filesize, uploader_id, related_type, related_id)
     VALUES (?, ?, ?, 'image', ?, ?, ?, ?, ?)
@@ -114,6 +123,7 @@ router.post('/images', upload.single('file'), (req, res) => {
 router.post('/files', upload.single('file'), (req, res) => {
   const userId = req.headers['x-user-id'];
   if (!userId) {
+    if (req.file) fs.unlinkSync(req.file.path);
     return res.status(401).json({ error: '请先登录' });
   }
 
@@ -135,7 +145,16 @@ router.post('/files', upload.single('file'), (req, res) => {
   const relatedType = req.body.related_type || 'post';
   const relatedId = parseInt(req.body.related_id) || 0;
 
-  const storedName = path.basename(req.file.filename);
+  // 移动文件到正确目录
+  const targetDir = path.join(UPLOAD_DIR, relatedType, String(relatedId || 'temp'));
+  if (!fs.existsSync(targetDir)) {
+    fs.mkdirSync(targetDir, { recursive: true });
+  }
+
+  const storedName = req.file.filename;
+  const targetPath = path.join(targetDir, storedName);
+  fs.renameSync(req.file.path, targetPath);
+
   const relativePath = `/uploads/${relatedType}/${relatedId || 'temp'}/${storedName}`;
 
   db.run(`

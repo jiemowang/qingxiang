@@ -98,7 +98,9 @@ router.get('/', (req, res) => {
            ru.nickname as reporter_name,
            CASE WHEN r.target_type = 'post' THEN p.title ELSE '评论' END as target_title,
            CASE WHEN r.target_type = 'post' THEN pu.nickname ELSE cu.nickname END as target_author_name,
-           CASE WHEN r.target_type = 'post' THEN p.is_anonymous ELSE c.is_anonymous END as target_is_anonymous
+           CASE WHEN r.target_type = 'post' THEN p.is_anonymous ELSE c.is_anonymous END as target_is_anonymous,
+           CASE WHEN r.target_type = 'post' THEN r.target_id ELSE c.post_id END as post_id,
+           CASE WHEN r.target_type = 'post' THEN NULL ELSE c.content END as target_content_preview
     FROM reports r
     LEFT JOIN users ru ON r.reporter_id = ru.id
     LEFT JOIN posts p ON r.target_type = 'post' AND r.target_id = p.id
